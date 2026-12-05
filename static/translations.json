@@ -1,5 +1,7 @@
 {
   "messages": {
+    "选择文件": "Choose file",
+    "未选择文件": "No file selected",
     "演示记录不作为长期备份，请及时导出重要结果，并保留当前浏览器的 Cookie。": "Demo records are not a long-term backup. Export important results and keep this browser’s cookies.",
     "学业政策核查": "Academic policy review",
     "跳转至主要内容": "Skip to main content",

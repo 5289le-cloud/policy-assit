@@ -98,6 +98,19 @@ def run():
                     cdp.call('Emulation.setDeviceMetricsOverride',dict(width=1280,height=900,deviceScaleFactor=1,mobile=False))
                     cdp.call('Page.navigate',{'url':f'http://127.0.0.1:{port}'})
                     cdp.click('[data-source-choice=document]')
+                    cdp.click('[data-language=en]')
+                    cdp.js('I18n.apply()')
+                    assert cdp.js('document.querySelector("#choose-review-file").textContent') == 'Choose file'
+                    assert cdp.js('document.querySelector("#review-file-name").textContent') == 'No file selected'
+                    assert cdp.js('document.querySelector("#review-file").hidden')
+                    cdp.js("""(() => {const dt=new DataTransfer();dt.items.add(new File(['test'], '我的文章.txt'));const input=document.querySelector('#review-file');input.files=dt.files;input.dispatchEvent(new Event('change'));})()""")
+                    assert cdp.js('document.querySelector("#review-file-name").textContent') == '我的文章.txt'
+                    cdp.click('[data-language="zh-CN"]')
+                    assert cdp.js('document.querySelector("#review-file-name").textContent') == '我的文章.txt'
+                    cdp.js("document.querySelector('#review-document').dispatchEvent(new Event('change'))")
+                    assert cdp.js('document.querySelector("#review-file-name").textContent') == '未选择文件'
+                    assert cdp.js('document.querySelector("#review-file").files.length') == 0
+                    audit_english('file picker reset')
                     cdp.fill('#question','我有32学分，申请学分条件是什么？')
                     cdp.js("""(() => {const dt=new DataTransfer();dt.items.add(new File(['申请条件：须完成30学分，并获得指导教师同意。'], 'guide.txt',{type:'text/plain'}));document.querySelector('#review-file').files=dt.files;})()""")
                     cdp.click('#use-ai-answer')
