@@ -49,6 +49,10 @@ python3.13 -m venv .venv
 
 PythonAnywhere 入口会设置生产模式和默认域名，并在未提供 `SECRET_KEY` 时自动创建、复用数据库目录内的密钥。其他生产环境由 `server.create_app()` 要求提供固定密钥及可信域名。生产模式应通过 HTTPS 访问，否则 Secure Cookie 无法正常工作。
 
+## 可选 AI
+
+AI 默认关闭；启用需要服务商接口地址、模型 ID、服务端密钥和调用配额。配置步骤见 [AI 接入配置](docs/AI_SETUP.md)。PythonAnywhere 的 Bash 环境不会自动传入 WSGI，需按文档在 Web App 入口配置。未配置或外网访问失败时仍可手动核查。
+
 ## Render 可选部署
 
 仓库根目录的 `render.yaml` 配置一个 Python Web Service：

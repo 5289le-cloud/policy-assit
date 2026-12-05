@@ -4,6 +4,7 @@ import secrets
 
 import backend
 import documents
+import ai_service
 
 
 def text(value, label, maximum, required=True):
@@ -12,15 +13,19 @@ def text(value, label, maximum, required=True):
     return value.strip()
 
 
-def start(owner, doc_id, data):
-    document = documents.get(owner, doc_id)
-    question = text(data.get('question'), '请输入核查问题', 300)
-    background = text(data.get('background'), '请填写与你的问题相关的个人背景', 3000)
-    indices = data.get('passages')
+def validate_indices(document, indices):
     if not isinstance(indices, list) or not 1 <= len(indices) <= 10 or len(set(str(i) for i in indices)) != len(indices):
         raise ValueError('请选择 1–10 段核查依据')
     if any(type(i) is not int or not 0 <= i < len(document['passages']) for i in indices):
         raise ValueError('来源位置无效')
+    return indices
+
+
+def start(owner, doc_id, data):
+    document = documents.get(owner, doc_id)
+    question = text(data.get('question'), '请输入核查问题', 300)
+    background = text(data.get('background'), '请填写与你的问题相关的个人背景', 3000)
+    indices = validate_indices(document, data.get('passages'))
     sources, checks = [], []
     for index in indices:
         p = document['passages'][index]
@@ -30,11 +35,19 @@ def start(owner, doc_id, data):
                         'issuer': '用户上传 · 未核实', 'version': '未提供', 'effective': '未提供', 'scope': '待确认'})
         checks.append({'id': source_id, 'label': title, 'requirement': p['text'], 'value': '',
                        'status': 'missing', 'reason': '', 'sources': [source_id]})
+    if 'conditions' in data:
+        conditions = ai_service.validate_conditions(data['conditions'], set(indices))
+        checks = [{'id': 'condition-' + str(n), 'label': c['label'],
+                   'requirement': '\n\n'.join(document['passages'][i]['text'] for i in c['source_indices']),
+                   'value': '', 'status': 'missing', 'reason': '',
+                   'sources': ['article-' + str(i) for i in c['source_indices']]}
+                  for n, c in enumerate(conditions)]
     record = {'id': secrets.token_hex(16), 'kind': 'document', 'document_id': doc_id,
               'question': question, 'profile': {'background': background}, 'checks': checks,
               'sources': sources, 'opened_sources': [], 'scope_confirmed': False,
               'created_at': backend.now(), 'conclusion': '尚有条件需要补充或确认。',
               'disclaimer': '依据用户上传文章进行人工辅助核查，不是自动资格判定；来源权威性、适用范围和遗漏条件仍需核实。'}
+    record['ai_assisted'] = 'conditions' in data
     return backend.persist(record, owner=owner)
 
 
@@ -79,6 +92,8 @@ def export(record, language):
              record['question'], record['profile']['background'],
              backend.translate(record['conclusion']) if en else record['conclusion'],
              ('Scope confirmed: ' if en else '已确认适用范围：') + str(record['scope_confirmed']), record['created_at'], '']
+    if record.get('ai_assisted'):
+        lines.append('AI-assisted checklist, edited/confirmed by the user; quotes are original source text.' if en else '条件清单由 AI 辅助整理并经用户编辑确认；引用内容为原文。')
     for check in record['checks']:
         lines += [f"[{labels[check['status']]}] {check['label']}",
                   ('Source condition: ' if en else '原文条件：') + check['requirement'],

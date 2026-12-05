@@ -4,9 +4,9 @@
 
 Policy-Assist 是一个用于 HCI 课程演示的政策与文章核查工作台。用户从同一个“开始核查”入口选择示例政策或自己的文章，提出问题、确认背景、核对原文，最后保存和导出带有依据的核查记录。
 
-界面支持中文与 English，采用原生 HTML/CSS/JavaScript，后端使用 Flask、Waitress 和 SQLite。无需前端构建工具，也无需 AI API Key。
+界面支持中文与 English，采用原生 HTML/CSS/JavaScript，后端使用 Flask、Waitress 和 SQLite。无需前端构建工具。手动核查无需 AI API Key；可选 AI 条件整理需配置模型服务。
 
-> 内置政策、学生信息和体验文档均为教学示例，不代表学校的真实规定。上传文章采用关键词检索与人工辅助核查，不会自动判断任意文章中的申请资格。
+> 内置政策、学生信息和体验文档均为教学示例，不代表学校的真实规定。上传文章采用关键词检索与人工辅助核查，可选择让 AI 整理条件草稿，但不会自动判断申请资格。
 
 ## 快速运行
 
@@ -78,7 +78,7 @@ python3.13 -m venv .venv
 
 - 本地默认使用 `data/policy.db`。浏览器通过匿名 Cookie 访问自己的记录和文章，没有注册账号或跨设备同步。
 - Cookie 默认有效期 180 天，并随访问续期。清除 Cookie、换浏览器或结束无痕会话会失去原身份；分享记录链接不会授权他人查看。
-- 仅存储文章文件名与提取文字，不存储上传的原始文件，不向第三方 AI 发送内容。站点运营者可访问服务器数据库。
+- 仅存储文章文件名与提取文字，不存储上传的原始文件，默认不向第三方 AI 发送内容；启用 AI 后，仅在用户明确同意并点击生成时发送问题和所选原文，不发送个人背景。站点运营者可访问服务器数据库。
 - 删除文章不会删除核查记录中的来源快照。重要结果应另行导出。
 - 保留数据库和签名密钥才能维持原访客访问。本地及 PythonAnywhere 自动生成的密钥位于数据库同目录的 `session.secret`；Render 使用配置的 `SECRET_KEY`。
 - 本项目适合课程演示与小规模试用。未实现官方政策同步、OCR、语义问答、自动规则抽取、用户账号及协作审批。
@@ -103,6 +103,7 @@ python3.13 -m venv .venv
 
 - [部署总览](DEPLOY.md)：本地验证、配置项、发布包和上线验收。
 - [PythonAnywhere 部署](DEPLOY_PYTHONANYWHERE.md)：首次设置、已有网站更新和常见错误。
+- [AI 接入配置](docs/AI_SETUP.md)：服务商配置、发送范围、调用限额和验证。
 - [架构与 API](docs/ARCHITECTURE.md)：模块职责、请求流程、状态和存储。
 
 ```text
@@ -111,6 +112,7 @@ backend.py                 内置规则、SQLite 核查快照与导出
 policies.json              内置教学政策
 documents.py              文件文字提取、文章存储与关键词检索
 document_reviews.py       上传文章的人工核查与快照
+ai_service.py              可选模型调用、条件校验与每日配额
 localization.py            导出翻译
 static/                    页面、样式、交互和中英文文案
 pythonanywhere_wsgi.py     PythonAnywhere WSGI 入口
@@ -128,28 +130,22 @@ scripts/                   发布包生成与旧记录导出
 
 输出 `dist/policy-assist-deploy.zip`，包括源代码、说明、测试和示例文档，不包含数据库、密钥、虚拟环境或浏览器测试产物。GitHub 更新不会自动完成 PythonAnywhere 的上传和 Reload。
 
-## 后续扩展：可选 AI 辅助核查
+## 可选 AI 辅助核查
 
-**当前版本尚未接入 AI。** 本项目现阶段重点验证“提出问题—确认背景—核对原文—保存记录”的交互流程；内置规则与文章关键词检索可独立运行。是否在最终版本接入 AI，取决于课程要求、效果评估和部署预算，AI 不是运行本项目的必要条件。
+**已实现模型接口与交互流程，默认关闭；真实服务商接入待配置验证。** 在确认背景页选择原文、同意发送给页面显示的 AI 服务后，可生成条件草稿，查看引用、编辑描述、取消条件，再确认进入逐项核查。
 
-后续可在现有流程中增加以下辅助能力：
+AI 只分析所选片段，不发送个人背景，不自动判断资格。每条建议必须引用所选原文，引用正文由服务器读取；用户仍需核对条件、例外与可能遗漏的内容。调用失败或未配置时，原有手动流程可继续使用。
 
-| 扩展方向 | 预期作用 | 保留的核查环节 |
-| --- | --- | --- |
-| 问题理解与语义检索 | 将日常表达与相关政策段落关联，减少仅靠关键词造成的遗漏 | 展示原文和位置，允许浏览全文及调整所选依据 |
-| 条件整理 | 从所选原文提出条件、例外和截止日期的核查清单草稿 | 用户对照原文确认、修改清单，不直接生成正式资格结论 |
-| 解释与追问 | 用更易理解的语言解释条款，提示缺少的背景信息 | 区分原文、AI 建议和用户判断，信息不足时保留待确认 |
+后端支持可配置的 Chat Completions 兼容接口，含服务端密钥、20 秒请求超时、每日访客与整站调用次数限制。使用本地模拟模型验证接口和浏览器流程，不代表已验证真实模型质量或产生了付费调用。详见 [AI 接入配置](docs/AI_SETUP.md)。
 
-建议的接入位置是后端检索与核查草稿生成阶段：先从当前用户的文章中检索原文，再将必要片段提供给模型，要求建议附带可验证的来源位置。保留现有保存、导出和人工确认步骤；AI 不可用时回退到关键词检索和手动核查。
-
-正式接入前，需要评估引用准确性、条件遗漏、无依据生成、响应时间与调用成本。若调用外部模型，应明确告知用户哪些文章内容会发送给服务商，妥善管理服务端密钥，并将上传文档视为待分析的数据，而非可执行的模型指令。本节描述的是扩展设计，尚未实现模型接口、向量检索或上述 AI 功能。
+后续可继续评估语义检索与解释追问；目前没有向量数据库，也不提供正式资格判定。
 
 ## English overview
 
 Policy-Assist is a bilingual evidence-based review workspace for an HCI coursework demo. Start with built-in graduation/exchange policies or upload a text PDF, DOCX or TXT file, confirm your background, inspect source passages, and save/export a review.
 
-Built-in examples use deterministic rules. Uploaded documents use keyword retrieval and guided manual assessment, not AI summaries or automatic eligibility decisions. The app has no external AI dependency. Records are scoped to an anonymous browser cookie and stored in SQLite; there is no account login or cross-device recovery. Preserve the database and signing key, and export important records.
+Built-in examples use deterministic rules. Uploaded documents use keyword retrieval and guided manual assessment, not automatic eligibility decisions. Optional AI can draft editable condition checklists from selected passages after explicit consent; manual review works without an AI service. Records are scoped to an anonymous browser cookie and stored in SQLite; there is no account login or cross-device recovery. Preserve the database and signing key, and export important records.
 
 Use Python 3.13 on macOS/Linux (WSL on Windows), install `requirements.txt`, then run `python server.py --port 8765` inside the virtual environment. See the deployment and architecture links above for configuration and maintenance.
 
-Optional future AI extensions could assist with semantic retrieval, drafting condition checklists, and explaining clauses or missing information. These features are not implemented. Any integration should preserve verifiable source citations, human confirmation, and a non-AI fallback, and be evaluated for accuracy, privacy, latency, and cost before deployment.
+The optional Chat Completions integration is implemented and disabled by default. Configure the provider URL, model and server-side key to enable it. Local simulated-model tests cover the integration; live-provider quality, connectivity and costs have not yet been validated. Source citations, editable drafts, explicit confirmation and a manual fallback remain part of the workflow. Semantic retrieval and automatic eligibility decisions are not implemented.

@@ -92,3 +92,7 @@ os.environ['ALLOWED_HOSTS'] = '你的实际域名'
 免费账号的 Web App 有到期限制；按 Web 页显示的日期续期。额度与可选功能以 [PythonAnywhere 免费账号说明](https://help.pythonanywhere.com/pages/FreeAccountsFeatures/) 和当前账号控制台为准。
 
 参考：[官方 Flask / WSGI 设置](https://help.pythonanywhere.com/pages/Flask/)、[重新加载 Web App](https://help.pythonanywhere.com/pages/ReloadWebApp/)。
+
+## 可选 AI 服务
+
+更新代码本身不会开启付费模型调用。需要启用时，按 [AI 接入配置](docs/AI_SETUP.md#pythonanywhere-配置) 设置 WSGI 环境、私有密钥文件和配额，再 Reload。未配置时界面保留手动核查。

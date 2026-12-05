@@ -327,6 +327,7 @@ async function init() {
     await I18n.ready;
     const bootstrap = await api('/api/bootstrap');
     state.token = bootstrap.token;
+    state.ai = bootstrap.ai || {enabled:false};
     state.saved = await api('/api/reviews');
     $('#saved-count').textContent = state.saved.length;
     await route();
@@ -405,6 +406,7 @@ async function beginArticleReview(question) {
 function documentEvidence(result, docId) {
   state.documentDraft = {docId, question: result.question};
   main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>确认背景与核查依据</h1><p data-no-translate>${e(result.question)}</p></div><a class="text-button" href="#home">修改问题与核查依据</a></div><p>${result.matches.length ? '请选择与你的问题相关的原文，再填写个人背景。' : '未找到匹配原文，可浏览全文选择依据，或返回修改问题。'}</p><button type="button" class="secondary" id="browse-review-evidence">浏览全文选择依据</button>` + result.matches.map(p => `<article class="panel"><label class="check-label"><input type="checkbox" name="passages" value="${p.index}" form="document-background"><span>选为核查依据</span></label><h2 data-no-translate>${e(result.name)} · ${p.kind === 'page' ? 'Page' : 'Paragraph'} ${p.number}</h2><blockquote data-no-translate class="document-excerpt">${e(p.text)}</blockquote></article>`).join('') + (result.matches.length ? `<form id="document-background" class="panel"><h2>确认个人背景</h2><p>选择 1–10 段相关原文。片段可能包含多个条件，请结合全文核对例外与遗漏。</p><label class="field">与你的问题相关的个人背景<textarea name="background" maxlength="3000" required placeholder="例如：专业、年级、已完成学分、申请项目与成绩"></textarea></label><button type="submit" class="primary">确认背景并逐项核查</button><p role="alert"></p></form>` : '');
+  setupAIDraft(result, docId);
   const serial = state.route;
   $('#browse-review-evidence').onclick = async () => {
     const background = $('#document-background textarea')?.value || '';
@@ -419,8 +421,43 @@ function documentEvidence(result, docId) {
   };
 }
 
+function setupAIDraft(result, docId) {
+  const form = $('#document-background');
+  if (!form) return;
+  const section = document.createElement('section');
+  section.className = 'ai-panel';
+  section.innerHTML = `<h3>AI 辅助整理条件</h3><p class="hint">先选择原文。AI 仅分析所选片段，可能遗漏条件；请核对全文和例外。</p>${state.ai?.enabled ? `<p class="hint"><span>AI 服务：</span><span data-no-translate>${e(state.ai.provider)}</span></p><label class="check-label"><input type="checkbox" id="ai-consent"><span>我同意将问题和所选原文发送给 AI 服务；本次不发送个人背景。</span></label><button type="button" class="secondary" id="generate-ai">整理所选原文中的条件</button>` : '<p class="hint">AI 尚未配置，仍可继续手动核查。</p>'}<p id="ai-feedback" role="status"></p><div id="ai-conditions"></div>`;
+  form.insertBefore(section, form.querySelector('[type=submit]'));
+  const reset = () => { state.documentDraft.ai = null; $('#ai-conditions').replaceChildren(); };
+  main.querySelectorAll('[name=passages]').forEach(el => el.addEventListener('change', () => { reset(); $('#ai-feedback').textContent = '原文选择已变更，请重新生成 AI 草稿或继续手动核查。'; }));
+  const generate = $('#generate-ai');
+  if (!generate) return;
+  generate.onclick = async () => {
+    const indices = [...main.querySelectorAll('[name=passages]:checked')].map(el=>Number(el.value));
+    if (!$('#ai-consent').checked) { $('#ai-feedback').textContent = '请先同意发送问题和所选原文给 AI 服务'; return; }
+    if (!indices.length || indices.length > 10) { $('#ai-feedback').textContent = '请选择 1–10 段核查依据'; return; }
+    const serial = state.route;
+    generate.disabled = true;
+    form.querySelector('[type=submit]').disabled = true;
+    $('#ai-feedback').textContent = '正在整理条件，请稍候…';
+    reset();
+    try {
+      const draft = await api(`/api/documents/${encodeURIComponent(docId)}/ai-draft`, {question:result.question,passages:indices,consent:true});
+      if (serial !== state.route || !section.isConnected) return;
+      const current = [...main.querySelectorAll('[name=passages]:checked')].map(el=>Number(el.value));
+      if (JSON.stringify(current) !== JSON.stringify(indices)) throw new Error('原文选择已变更，请重新生成 AI 草稿或继续手动核查。');
+      state.documentDraft.ai = draft;
+      $('#ai-feedback').textContent = '草稿已生成。请编辑、勾选需要的条件，确认后继续核查。';
+      $('#ai-conditions').innerHTML = draft.conditions.map((c,i)=>`<div class="ai-condition"><label class="check-label"><input type="checkbox" name="ai-keep" value="${i}" checked><span>保留此条件</span></label><label class="field"><span>条件描述（可编辑）</span><textarea data-ai-label="${i}" maxlength="300" data-no-translate>${e(c.label)}</textarea></label>${c.source_indices.map(index=>{const p=result.matches.find(p=>p.index===index);return `<details><summary><span>查看引用原文</span> · <span data-no-translate>${e(p.kind === 'page' ? 'Page' : 'Paragraph')} ${e(p.number)}</span></summary><blockquote data-no-translate>${e(p.text)}</blockquote></details>`;}).join('')}</div>`).join('') + '<label class="check-label"><input type="checkbox" id="ai-confirm"><span>我已对照原文检查并确认所选条件，继续逐项核查。</span></label><button type="button" class="text-button" id="discard-ai">放弃 AI 草稿，使用原文手动核查</button>';
+      $('#discard-ai').onclick = () => { reset(); $('#ai-feedback').textContent = '已切换为手动核查。'; };
+    } catch (err) { if (serial === state.route && section.isConnected) $('#ai-feedback').textContent = err.message; }
+    finally { if (serial === state.route && section.isConnected) { generate.disabled=false; form.querySelector('[type=submit]').disabled=false; } }
+  };
+}
+
 function documentReview(s, summary) {
   main.innerHTML = `${steps(summary ? 3 : 2)}<div class="page-title"><div><h1>${summary ? '把这次核查，完整留下。' : '条件，一条一条核对。'}</h1><p data-no-translate>${e(s.question)}</p></div>${isSaved(s) ? badge('met','已保存') : ''}</div><div class="notice"><p>依据用户上传文章进行人工辅助核查，不是自动资格判定；来源权威性、适用范围和遗漏条件仍需核实。</p><strong>${e(s.conclusion)}</strong></div>`;
+  if (s.ai_assisted) main.innerHTML += '<p class="notice info">条件清单由 AI 辅助整理并经用户编辑确认；仍需核对原文，不代表正式资格判定。</p>';
   if (summary) {
     main.innerHTML += `<section class="panel"><h2>个人背景</h2><p data-no-translate>${e(s.profile.background)}</p><p>${s.scope_confirmed ? '已由你确认适用范围' : '适用范围仍待确认'}</p></section><div class="summary-stats">${Object.keys(statusNames).map(st => `<div class="stat"><strong>${s.checks.filter(c=>c.status===st).length}</strong><span>${statusNames[st]}</span></div>`).join('')}</div>${s.checks.map(c => `<article class="panel"><h2 data-no-translate>${e(c.label)}</h2>${badge(c.status)}<h3>个人情况</h3><p data-no-translate>${e(c.value)}</p><h3>判断依据／后续待办</h3><p data-no-translate>${e(c.reason)}</p>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>sourceButton(src,s)).join('')}<blockquote data-no-translate class="document-excerpt">${e(c.requirement)}</blockquote></article>`).join('')}<section class="panel"><div class="actions"><button class="primary" data-action="save">保存核查记录</button><a class="secondary" href="/api/sessions/${s.id}/export?lang=${I18n.language === 'en' ? 'en' : 'zh-CN'}" download>导出文本</a><button class="secondary" data-action="print">打印 / 保存 PDF</button><a class="text-button" href="#result/${s.id}">返回修改，生成新记录</a></div><p>保存后可从“已保存的核查”重开。删除上传文章不会删除已保存核查中的原文快照。</p></section>`;
     return;
@@ -440,7 +477,15 @@ document.addEventListener('submit', async event => {
     let record;
     if (form.id === 'document-background') {
       const draft = state.documentDraft;
-      record = await api(`/api/documents/${encodeURIComponent(draft.docId)}/review`, {question: draft.question, background: data.get('background'), passages: data.getAll('passages').map(Number)});
+      const payload = {question: draft.question, background: data.get('background'), passages: data.getAll('passages').map(Number)};
+      if (draft.ai) {
+        if (!$('#ai-confirm')?.checked) throw new Error('请先确认 AI 整理的条件，或改用手动核查');
+        payload.conditions = [...main.querySelectorAll('[name=ai-keep]:checked')].map(el => ({...draft.ai.conditions[Number(el.value)],label:main.querySelector(`[data-ai-label="${el.value}"]`).value}));
+        if (!payload.conditions.length) throw new Error('请至少保留一项条件，或改用手动核查');
+        payload.draft_token = draft.ai.draft_token;
+        payload.ai_confirmed = true;
+      }
+      record = await api(`/api/documents/${encodeURIComponent(draft.docId)}/review`, payload);
     } else {
       const s = state.session;
       record = await api(`/api/sessions/${s.id}/verify-document`, {background: data.get('background'), scope_confirmed: data.has('scope'), checks: s.checks.map((c,i)=>({id:c.id,value:data.get(`value-${i}`),status:data.get(`status-${i}`),reason:data.get(`reason-${i}`)}))});

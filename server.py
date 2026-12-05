@@ -15,6 +15,8 @@ from werkzeug.exceptions import HTTPException
 import backend
 import documents
 import document_reviews
+import ai_service
+from itsdangerous import URLSafeTimedSerializer, BadSignature
 
 
 def load_secret(production):
@@ -114,7 +116,7 @@ def create_app(test_config=None):
             session.clear()
             session['visitor'] = secrets.token_hex(32)
         session.permanent = True
-        return jsonify(token=token_for(visitor()), policies=backend.POLICIES)
+        return jsonify(token=token_for(visitor()), policies=backend.POLICIES, ai=ai_service.public_config())
 
     @app.get('/api/reviews')
     def reviews():
@@ -168,7 +170,33 @@ def create_app(test_config=None):
 
     @app.post('/api/documents/<doc_id>/review')
     def document_review_start(doc_id):
-        return jsonify(document_reviews.start(visitor(), doc_id, body())), 201
+        data = body()
+        if 'conditions' in data:
+            if data.get('ai_confirmed') is not True:
+                raise ValueError('请先确认 AI 整理的条件，或改用手动核查')
+            if not isinstance(data.get('draft_token'), str):
+                raise ValueError('AI 草稿已失效，请重新生成或使用手动核查')
+            try:
+                signed = URLSafeTimedSerializer(app.secret_key, salt='ai-draft').loads(data.get('draft_token', ''), max_age=3600)
+                if (signed['owner'] != visitor() or signed['doc_id'] != doc_id
+                        or signed['question'] != data.get('question') or signed['passages'] != data.get('passages')):
+                    raise ValueError('AI 草稿与当前材料不一致，请重新生成')
+            except BadSignature:
+                raise ValueError('AI 草稿已失效，请重新生成或使用手动核查') from None
+        return jsonify(document_reviews.start(visitor(), doc_id, data)), 201
+
+    @app.post('/api/documents/<doc_id>/ai-draft')
+    def document_ai_draft(doc_id):
+        document = documents.get(visitor(), doc_id)
+        data = body()
+        if data.get('consent') is not True:
+            raise ValueError('请先同意发送问题和所选原文给 AI 服务')
+        question = document_reviews.text(data.get('question'), '请输入核查问题', 300)
+        indices = document_reviews.validate_indices(document, data.get('passages'))
+        conditions = ai_service.draft(visitor(), question, document, indices)
+        token = URLSafeTimedSerializer(app.secret_key, salt='ai-draft').dumps(
+            {'owner': visitor(), 'doc_id': doc_id, 'question': question, 'passages': indices})
+        return jsonify(conditions=conditions, draft_token=token)
 
     @app.post('/api/sessions/<sid>/verify-document')
     def document_review_verify(sid):

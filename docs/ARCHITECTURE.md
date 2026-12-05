@@ -12,8 +12,9 @@ server.py：Flask 路由、请求校验、安全响应头
     │       └── policies.json：内置教学政策
     ├── documents.py：隔离解析、文章存储、关键词检索
     ├── document_reviews.py：所选原文的人工核查与摘要
+    ├── ai_service.py：可选模型调用、来源校验与每日配额
     ├── localization.py：示例导出翻译
-    └── SQLite：sessions / documents
+    └── SQLite：sessions / documents / ai_usage
 ```
 
 `server.py` 以 Waitress 提供本地或通用托管入口。PythonAnywhere 通过 `pythonanywhere_wsgi.py` 导入 Flask 应用，由平台提供 WSGI 服务。`backend.py` 保留命令行兼容入口。
@@ -24,7 +25,7 @@ server.py：Flask 路由、请求校验、安全响应头
 
 内置毕业和交换场景由 `backend.evaluate()` 按固定规则计算。内置政策调整时，应同时检查 `policies.json`、规则代码、翻译词库及测试；仅修改政策文本不会自动改变计算逻辑。
 
-上传文章由 `documents.search()` 根据英文词和中文双字组合进行匹配，按得分返回最多五段。每段选中的原文对应一个核查项，未做语义分析或多条件自动拆解。无匹配时可以浏览全文自行选择，匹配到片段也不代表覆盖了全部条件。
+上传文章由 `documents.search()` 根据英文词和中文双字组合进行匹配，按得分返回最多五段。每段选中的原文对应一个核查项，默认未做语义分析或多条件拆解。可选 AI 支持将用户选中的片段整理为多个条件草稿，用户编辑确认后保存；这不改变关键词检索算法。无匹配时可以浏览全文自行选择，匹配到片段也不代表覆盖了全部条件。
 
 | 状态 | 含义 |
 | --- | --- |
@@ -61,10 +62,13 @@ server.py：Flask 路由、请求校验、安全响应头
 | GET / POST | `/api/documents` | 列出文章 / 上传文件 |
 | GET / DELETE | `/api/documents/<id>` | 读取提取文字 / 删除文章 |
 | POST | `/api/documents/<id>/search` | 按 `question` 检索原文 |
+| POST | `/api/documents/<id>/ai-draft` | 在 `consent: true` 时按 `question` 和 `passages` 生成条件草稿 |
 | POST | `/api/documents/<id>/review` | 用 `question`、`background`、`passages` 创建文章核查 |
 | POST | `/api/sessions/<id>/verify-document` | 提交人工核查并生成新的快照 |
 
 文章核查的 `passages` 是文章提取结果中的零起始索引，不能使用显示的页码代替；须选 1–10 个互不重复的索引。检索接口会返回可直接使用的 `index`。
+
+AI 草稿接口返回 `conditions` 与有效期一小时的 `draft_token`。创建核查时可同时提交编辑后的 `conditions`、原始 `draft_token` 和 `ai_confirmed: true`；服务端检查访客、文章、问题和片段列表匹配。未提供 `conditions` 时沿用手动流程。AI 条件引用的正文从文章读取，不能由客户端或模型改写。
 
 人工核查提交格式如下，`checks` 的顺序和 ID 必须与已有核查一致：
 
@@ -91,7 +95,7 @@ server.py：Flask 路由、请求校验、安全响应头
 
 来源原文随核查保留，因此修改内置政策或删除上传文章不会移除历史快照。旧无归属记录迁移为 `legacy-local`，不会交给新访客。
 
-访客通过签名 Cookie 识别。生产模式使用 Secure、HttpOnly、SameSite=Lax Cookie，并检查可信域名。接口按归属访问，写操作验证 CSRF；页面资源按白名单提供，设置 CSP、`nosniff` 等响应头。这里没有注册、身份恢复或端到端加密，也没有完整的互联网滥用限流机制。
+访客通过签名 Cookie 识别。生产模式使用 Secure、HttpOnly、SameSite=Lax Cookie，并检查可信域名。接口按归属访问，写操作验证 CSRF；页面资源按白名单提供，设置 CSP、`nosniff` 等响应头。这里没有注册、身份恢复或端到端加密，AI 接口有持久化每日次数限额，但其他接口没有完整的互联网滥用限流机制。
 
 ## 修改与验证
 
