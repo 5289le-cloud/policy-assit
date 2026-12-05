@@ -281,6 +281,17 @@ class AITests(unittest.TestCase):
         with patch('ai_service.request_json',return_value=output):
             self.assertEqual(self.client.post(self.path+'/review',json={**payload,'consent':True},headers=self.headers).status_code,400)
 
+    def test_response_language_reaches_model_without_rewriting_question(self):
+        with patch('ai_service.request_json',return_value=self.answer_output()) as model:
+            result = self.answer(question='我有32学分，满足申请条件吗？',language='en')
+        self.assertEqual(result.status_code,200)
+        self.assertEqual(result.json['language'],'en')
+        self.assertEqual(model.call_args.args[1]['response_language'],'English')
+        self.assertEqual(model.call_args.args[1]['question'],'我有32学分，满足申请条件吗？')
+        with patch('ai_service.request_json',return_value=self.output) as model:
+            self.assertEqual(self.draft({**self.body,'language':'en'}).status_code,200)
+        self.assertEqual(model.call_args.args[1]['response_language'],'English')
+
     def answer_output(self):
         return {'interpretation':'What are the application requirements?', 'status':'answered',
                 'claims':[{'text':'30 credits and a supervisor are required.','source_indices':[0]}],

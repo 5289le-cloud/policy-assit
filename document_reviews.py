@@ -54,7 +54,7 @@ def start(owner, doc_id, data):
     if assessed:
         if answer is None or data.get('consent') is not True:
             raise ValueError('请确认将背景与引用原文发送给 AI 进行逐项核查')
-        conditions = ai_service.assess_conditions(owner, question, background, document, answer, indices)
+        conditions = ai_service.assess_conditions(owner, question, background, document, answer, indices, data.get('language') or answer.get('language'))
         checks = [{'id':'condition-' + str(n), 'label':c['label'],
                    'requirement':'\n\n'.join(document['passages'][i]['text'] for i in c['source_indices']),
                    'value':c['value'], 'reason':c['reason'],

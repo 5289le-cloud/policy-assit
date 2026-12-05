@@ -292,7 +292,7 @@ document.addEventListener('submit', async event => {
       button.disabled = true;
       button.textContent = 'AI 正在理解问题并阅读文稿…';
       try {
-        const answer = await api('/api/ai/sample', {question:q,kind:state.kind,consent:true});
+        const answer = await api('/api/ai/sample', {question:q,kind:state.kind,consent:true,language:I18n.language});
         if (serial !== state.route) return;
         state.sampleAnswer = answer;
         state.profile = {...emptyProfile(), ...answer.extracted_profile};
@@ -422,7 +422,7 @@ async function beginArticleReview(question) {
     if (useAI) {
       button.textContent = 'AI 正在理解问题并阅读文稿…';
       try {
-        evidence.ai_answer = await api(`/api/documents/${encodeURIComponent(id)}/ai-answer`, {question,consent:true});
+        evidence.ai_answer = await api(`/api/documents/${encodeURIComponent(id)}/ai-answer`, {question,consent:true,language:I18n.language});
         // Prefer the answer's real cited passages over keyword-only matches.
         evidence.matches = evidence.ai_answer.sources;
       } catch (err) { throw err; }
@@ -503,7 +503,7 @@ function setupAIDraft(result, docId) {
     $('#ai-feedback').textContent = '正在整理条件，请稍候…';
     reset();
     try {
-      const draft = await api(`/api/documents/${encodeURIComponent(docId)}/ai-draft`, {question:result.question,passages:indices,consent:true});
+      const draft = await api(`/api/documents/${encodeURIComponent(docId)}/ai-draft`, {question:result.question,passages:indices,consent:true,language:I18n.language});
       if (serial !== state.route || !section.isConnected) return;
       const current = [...main.querySelectorAll('[name=passages]:checked')].map(el=>Number(el.value));
       if (JSON.stringify(current) !== JSON.stringify(indices)) throw new Error('原文选择已变更，请重新生成 AI 草稿或继续手动核查。');
@@ -543,7 +543,7 @@ document.addEventListener('submit', async event => {
       const draft = state.documentDraft;
       const payload = {question: draft.question, background: data.get('background'), passages: data.getAll('passages').map(Number)};
       if (draft.answerId) payload.answer_id = draft.answerId;
-      if (draft.automaticEvidence) { payload.automatic_evidence = true; payload.ai_assess = true; payload.consent = true; delete payload.passages;
+      if (draft.automaticEvidence) { payload.automatic_evidence = true; payload.ai_assess = true; payload.consent = true; payload.language = I18n.language; delete payload.passages;
         button.textContent = 'AI 正在逐项核对条件与背景…'; }
       if (draft.ai) {
         if (!$('#ai-confirm')?.checked) throw new Error('请先确认 AI 整理的条件，或改用手动核查');

@@ -42,6 +42,15 @@ class Model(BaseHTTPRequestHandler):
                  'reason':'32学分达到30学分门槛','status':'met','user_quotes':['我有32学分']},
                 {'label':'获得指导教师同意','source_indices':[index], 'value':'',
                  'reason':'尚未提供指导教师同意情况','status':'missing','user_quotes':[]}]}
+        if data.get('response_language') == 'English':
+            if 'partial_document' in data:
+                result.update(interpretation='You want to check the application requirements.',
+                    claims=[{'text':'The document requires 30 credits and supervisor consent.','source_indices':[index]}],
+                    user_facts=[{'text':'You have 32 credits.','quote':'我有32学分'}])
+            elif 'confirmed_background' in data:
+                result = {'conditions':[{'label':'At least 30 credits','source_indices':[index],
+                    'value':'32 credits','reason':'32 meets the requirement of 30 credits.',
+                    'status':'met','user_quotes':['我有32学分']}]}
         raw = json.dumps({'choices':[{'finish_reason':'stop','message':{'content':json.dumps(result)}}]}).encode()
         self.send_response(200); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(raw)
 
@@ -67,6 +76,25 @@ def run():
                     with urlopen(Request(base+'/json/new?about:blank',method='PUT')) as r:
                         cdp=CDP(json.load(r)['webSocketDebuggerUrl'])
                     cdp.call('Runtime.enable'); cdp.call('Page.enable')
+                    untranslated = {}
+                    def audit_english(label):
+                        cdp.click('[data-language=en]')
+                        cdp.js('I18n.apply()')
+                        found = cdp.js(r'''(() => {
+                            const out=[]; const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
+                            let n; while(n=w.nextNode()) {
+                                if(n.parentElement.closest('[data-no-translate], [hidden], script, style, textarea')) continue;
+                                if(/[\u3400-\u9fff]/.test(n.nodeValue)) out.push(n.nodeValue.trim());
+                            }
+                            document.querySelectorAll('[aria-label],[placeholder],[title]').forEach(el=>{
+                                if(el.closest('[data-no-translate],[hidden]')) return;
+                                ['aria-label','placeholder','title'].forEach(k=>{const v=el.getAttribute(k);if(v && /[\u3400-\u9fff]/.test(v)) out.push(v);});
+                            });
+                            return [...new Set(out)];
+                        })()''')
+                        if found: untranslated[label] = found
+                        cdp.click('[data-language="zh-CN"]')
+
                     cdp.call('Emulation.setDeviceMetricsOverride',dict(width=1280,height=900,deviceScaleFactor=1,mobile=False))
                     cdp.call('Page.navigate',{'url':f'http://127.0.0.1:{port}'})
                     cdp.click('[data-source-choice=document]')
@@ -79,6 +107,7 @@ def run():
                     assert not cdp.js('!!document.querySelector("#browse-review-evidence")')
                     assert cdp.js('document.querySelector("[name=background]").value') == '学分为32'
                     assert cdp.js('document.querySelector("#main").textContent.includes("部分背景未能可靠对应")')
+                    audit_english('AI background and citations')
                     assert Model.calls == 1
                     cdp.click('[data-language=en]')
                     assert cdp.js('document.querySelector("[name=background]").value') == '学分为32'
@@ -94,6 +123,7 @@ def run():
                     assert cdp.js('document.querySelector("[name=status-0]").value') == 'met'
                     assert cdp.js('document.querySelector("[name=status-1]").value') == 'missing'
                     assert cdp.js('document.querySelector("[name=reason-0]").value').startswith('32学分')
+                    audit_english('AI condition cards')
                     cdp.fill('[name=value-0]','32学分'); cdp.fill('[name=reason-0]','32大于30'); cdp.fill('[name=status-0]','met')
                     cdp.click('[data-confirm-check]')
                     assert cdp.js('document.querySelector("[data-check]").dataset.confirmed') == 'true'
@@ -101,11 +131,13 @@ def run():
                     assert cdp.js('document.querySelector("[data-check]").dataset.confirmed') == 'false'
                     cdp.click('#confirm-all-checks')
                     assert cdp.js('document.querySelectorAll("[data-confirmed=true]").length') == 2
+                    audit_english('confirmed AI cards')
                     cdp.screenshot('ai-confirm-mobile.png')
                     cdp.call('Emulation.setDeviceMetricsOverride',dict(width=1280,height=900,deviceScaleFactor=1,mobile=False))
                     cdp.screenshot('ai-confirm-desktop.png')
                     cdp.click('#document-check-form [type=submit]'); cdp.wait('!!document.querySelector("[data-action=save]")')
                     cdp.click('[data-action=save]'); cdp.wait('document.querySelector(".page-title")?.textContent.includes("已保存")')
+                    audit_english('saved AI summary')
                     sid=cdp.js('location.hash.split("/")[1]')
                     exported=cdp.js(f'(async()=>await (await fetch("/api/sessions/{sid}/export?lang=en")).text())()')
                     assert 'User confirmed: True' in exported
@@ -125,6 +157,7 @@ def run():
                         cdp.wait('!!document.querySelector("#profile-form")')
                         assert cdp.js('document.querySelector("[name=intake]").value') == '2024'
                         assert cdp.js('document.querySelector("[name=degree]").value') == '硕士'
+                        audit_english('sample AI background '+kind)
                         field = 'credits' if kind == 'graduation' else 'gpa'
                         assert cdp.js(f'document.querySelector("[name={field}]").value') == ''
                         assert cdp.js('document.querySelector(".ai-answer") !== null')
@@ -132,6 +165,30 @@ def run():
                         cdp.click('#profile-form [type=submit]')
                         cdp.wait('location.hash.startsWith("#result/")')
                         assert cdp.js('document.querySelector(".ai-answer") !== null')
+                    # English UI controls model output even when the question and source are Chinese.
+                    cdp.js("location.hash='home'")
+                    cdp.wait('!!document.querySelector("#question-form")')
+                    cdp.click('[data-language=en]'); cdp.click('[data-source-choice=document]')
+                    cdp.wait('document.querySelector("#review-document").value !== ""')
+                    cdp.fill('#question','我有32学分，申请学分条件是什么？')
+                    cdp.click('#use-ai-answer'); cdp.click('#question-form [type=submit]')
+                    cdp.wait('!!document.querySelector("#document-background")')
+                    assert cdp.js('document.querySelector(".ai-answer").textContent.includes("The document requires")')
+                    assert cdp.js('document.querySelector("[name=background]").value') == 'You have 32 credits.'
+                    cdp.click('#document-background [type=submit]')
+                    cdp.wait('!!document.querySelector("#document-check-form")')
+                    assert cdp.js('document.querySelector("[name=reason-0]").value').startswith('32 meets')
+                    cdp.click('#confirm-all-checks')
+                    cdp.screenshot('ai-review-english.png')
+                    audit_english('English model review')
+                    cdp.click('[data-language=en]')
+                    cdp.click('#document-check-form [type=submit]')
+                    cdp.wait('!!document.querySelector("[data-action=save]")')
+                    audit_english('English model summary')
+                    cdp.click('[data-language=en]')
+                    cdp.js("toast('AI 响应超时，请稍后重试；长文可缩短后再试')")
+                    audit_english('AI error message')
+                    assert not untranslated, untranslated
                     assert not cdp.errors,cdp.errors
                     print('AI BROWSER SMOKE PASSED: automatic AI evidence, background prefill, sample AI, saved answers, mobile, bilingual, review and export',flush=True)
                 finally:

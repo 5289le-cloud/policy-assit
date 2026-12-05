@@ -23,7 +23,7 @@ PythonAnywhere 操作见 [专门说明](DEPLOY_PYTHONANYWHERE.md)。现有 `rend
 .venv/bin/python scripts/package_release.py
 ```
 
-浏览器测试需要 Chrome 和本机监听权限；AI 测试使用模拟模型，不消耗 API。后端当前为 54 项测试。完整的首次安装步骤见 [README](README.md#本地运行)。
+浏览器测试需要 Chrome 和本机监听权限；AI 测试使用模拟模型，不消耗 API。后端当前为 55 项测试。完整的首次安装步骤见 [README](README.md#本地运行)。
 
 发布包为 `dist/policy-assist-deploy.zip`，文件直接展开在目标项目目录，没有额外嵌套层。白名单覆盖源代码、依赖、配置模板、文档、测试与示例，包含 `ai_service.py` 和 `local_config.py`。
 

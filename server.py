@@ -192,7 +192,7 @@ def create_app(test_config=None):
         if data.get('consent') is not True:
             raise ValueError('请先同意将问题与文稿内容发送给 AI 服务')
         question = document_reviews.text(data.get('question'), '请输入核查问题', 300)
-        return jsonify(ai_service.answer_question(visitor(), question, document))
+        return jsonify(ai_service.answer_question(visitor(), question, document, data.get('language')))
 
     @app.post('/api/documents/<doc_id>/ai-draft')
     def document_ai_draft(doc_id):
@@ -202,7 +202,7 @@ def create_app(test_config=None):
             raise ValueError('请先同意发送问题和所选原文给 AI 服务')
         question = document_reviews.text(data.get('question'), '请输入核查问题', 300)
         indices = document_reviews.validate_indices(document, data.get('passages'))
-        conditions = ai_service.draft(visitor(), question, document, indices)
+        conditions = ai_service.draft(visitor(), question, document, indices, data.get('language'))
         token = URLSafeTimedSerializer(app.secret_key, salt='ai-draft').dumps(
             {'owner': visitor(), 'doc_id': doc_id, 'question': question, 'passages': indices})
         return jsonify(conditions=conditions, draft_token=token)
@@ -230,7 +230,7 @@ def create_app(test_config=None):
             {'kind': 'paragraph', 'number': i + 1,
              'text': p['title'] + '（教学示例）\n适用范围：' + p['scope'] + '\n' + p['text']}
             for i, p in enumerate(sources)]}
-        return jsonify(ai_service.answer_question(visitor(), question, document))
+        return jsonify(ai_service.answer_question(visitor(), question, document, data.get('language')))
 
     @app.post('/api/evaluate')
     def evaluate():
