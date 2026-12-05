@@ -1,0 +1,23 @@
+# Free demo: SQLite records are lost on spin-down, restart or redeploy.
+# Export important reviews; no persistent disk or paid database is provisioned.
+services:
+  - type: web
+    name: policy-assist
+    runtime: python
+    plan: free
+    numInstances: 1
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    autoDeployTrigger: "off"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.12
+      - key: APP_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: SECRET_KEY
+        generateValue: true
+      - key: POLICY_ASSIST_DB
+        value: /tmp/policy-assist/policy.db

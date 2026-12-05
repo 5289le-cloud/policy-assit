@@ -1,0 +1,6 @@
+[
+  {"id":"grad-general","title":"研究生毕业要求 · 通则","filename":"graduate_requirements_2024.txt","issuer":"示例大学 · 研究生院","version":"2024.1","effective":"2024-07-01","scope":"2024–2026 级计算机科学硕士","text":"计算机科学硕士学生须修满至少 30 学分，并完成培养方案规定的必修课程。学分达到总量要求不代表已满足全部毕业条件；最终资格须由学院审核。","kind":"graduation","official":false},
+  {"id":"grad-programme","title":"计算机科学硕士 · 培养方案补充","filename":"msc_cs_curriculum_2024.txt","issuer":"示例大学 · 计算机学院","version":"2024.2","effective":"2024-09-01","scope":"2024–2026 级计算机科学硕士","text":"学生须完成研究方法必修课，并通过毕业项目。转入学分须经学院批准后才能计入毕业总学分。上述要求与研究生院毕业要求同时适用。","kind":"graduation","official":false},
+  {"id":"exchange-general","title":"海外交换申请 · 校级指南","filename":"exchange_guide_2026.txt","issuer":"示例大学 · 国际交流处","version":"2026.1","effective":"2026-01-01","scope":"2024–2026 级本科及硕士交换申请人","text":"申请人平均绩点须达到 3.0（满分 4.0）。语言要求为雅思总分至少 6.5、各单项至少 6.0。接收院校另有要求时须同时核对接收院校条件。申请时间与名额以当轮正式通知为准。","kind":"exchange","official":false},
+  {"id":"exchange-host","title":"欧洲示例交换项目 · 接收院校条件","filename":"europe_exchange_host_2025.txt","issuer":"示例接收院校 · 招生办公室","version":"2025.2","effective":"2025-09-01","scope":"欧洲示例交换项目申请人","text":"本项目要求雅思总分至少 6.5、各单项至少 6.5。语言豁免须取得接收院校书面确认。校级指南与本项目单项分数门槛不同，适用性需由国际交流处确认，不可仅按文档发布时间判定。","kind":"exchange","official":false}
+]

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#142b2a">
+  <title>Policy-Assist · 学业政策核查</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/i18n.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳转至主要内容</a>
+  <aside class="sidebar" aria-label="主导航">
+    <a class="brand" href="#home"><span class="brand-mark" aria-hidden="true">P<span>·</span></span><span>Policy-Assist<small>学业政策核查工作台</small></span></a>
+    <div class="workspace-label">你的工作空间</div>
+    <nav><a href="#home" data-nav="home"><span aria-hidden="true">⌂</span> 开始核查</a><a href="#saved" data-nav="saved"><span aria-hidden="true">▤</span> 已保存的核查 <span id="saved-count" class="nav-count">0</span></a><a href="#help" data-nav="help"><span aria-hidden="true">?</span> 使用指南</a></nav>
+    <div class="sidebar-bottom"><div class="sidebar-note"><span class="small-label">从答案，走向证据</span><p>每一项判断，<br>都应该有迹可循。</p><span class="muted-light">查条件 · 看原文 · 留记录</span></div><div class="local-indicator"><i aria-hidden="true"></i> 个人工作空间 <span>v1.0</span></div></div>
+  </aside>
+  <div class="shell"><header class="topbar"><span id="breadcrumb">工作空间 / 开始核查</span><div class="topbar-tools"><span class="demo-label">教学演示 · 非官方资格判定</span><div class="language-switch" role="group" aria-label="界面语言"><button type="button" data-language="zh-CN" lang="zh-CN" aria-pressed="true" data-no-translate>中文</button><button type="button" data-language="en" lang="en" aria-pressed="false" data-no-translate>English</button></div></div></header><p class="storage-notice">免费在线演示的记录会在休眠、重启或重新部署后清空，请及时导出重要结果。</p><main id="main" tabindex="-1"><div class="loading-state">正在连接个人工作空间…</div></main><footer>Policy-Assist <span>让政策有出处，让判断有依据。</span><span>示例政策 · 访客记录隔离</span></footer></div>
+  <dialog id="source-dialog" aria-labelledby="source-title"></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
