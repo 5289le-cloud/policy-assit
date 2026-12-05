@@ -12,3 +12,53 @@ html[lang="en"] .brand small{letter-spacing:.4px;font-size:9px}html[lang="en"] .
 .dialog-head-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}@media(max-width:700px){.dialog-head{flex-wrap:wrap}.dialog-head-actions{width:100%;justify-content:space-between}}
 
 .storage-notice{margin:16px 24px 0;padding:12px 16px;border:1px solid #e7ddbd;border-radius:8px;background:#f8f4e7;color:#786535;font-size:13px;}
+
+.document-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;}
+
+/* A paper-like workspace with a guided review journey. */
+:root{--green:#285548;--line:#e2e5dc;--muted:#68756e;background:#f5f5ef;color:#213d35}
+.sidebar{background:#193d34;background-image:radial-gradient(ellipse at 0 100%,#325647 0,transparent 65%)}
+.brand-mark{background:#d9f09d;color:#254637;border-radius:14px 14px 5px 14px}
+.sidebar nav a.active{background:#d9f09d;color:#244335;font-weight:600}
+.sidebar nav a.active .nav-count{background:#b9d47e;color:#244335}
+.topbar{background:#f9faf5}.hero{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:36px;padding:8px 0 32px}
+.hero-copy{min-width:0}.hero .eyebrow{font-size:9px;letter-spacing:1.7px;margin-bottom:22px}
+.hero h1{font-size:clamp(27px,2.7vw,40px);line-height:1.5;letter-spacing:-1.8px;font-weight:650;margin-bottom:18px}
+.hero h1 em{color:#668247}.hero p{font-size:12px;line-height:1.95}.hero-meta{gap:18px;margin-top:23px}
+.journey-map{position:relative;overflow:hidden;background:#e9eddd;border:1px solid #dce3cf;border-radius:24px;padding:23px;transform:rotate(1deg);box-shadow:0 10px 0 -5px #d9dfcf}
+.journey-caption{display:flex;gap:8px;align-items:center;font-size:10px;color:#62704d;border-bottom:1px solid #d4dcc5;padding-bottom:15px;position:relative;z-index:1}
+.journey-caption>span:last-child{margin-left:auto;font-size:18px}.journey-dot{width:6px;height:6px;background:#5e7d42;border-radius:50%;flex-shrink:0}
+.journey-stops{position:relative;z-index:1;margin-top:16px;display:grid;gap:14px}
+.journey-stops:before{content:"";position:absolute;left:16px;top:20px;bottom:20px;border-left:1px dashed #aaba91;z-index:-1}
+.journey-stops>div{display:flex;align-items:center;gap:13px}.journey-stops b{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#f5f6ec;border:1px solid #cbd7b8;font-size:10px;letter-spacing:1px;font-weight:500}
+.journey-stops>div:first-child b{background:#365e45;color:#f2f6df;border-color:#365e45;box-shadow:0 0 0 4px #d7e2c3}
+.journey-stops>div>span{font-size:12px;font-weight:600}.journey-stops small{display:block;color:#788264;font-size:10px;font-weight:400;margin-top:1px}
+.journey-stops i{font-style:normal;margin-left:auto;font-size:25px;color:#7f9259}.journey-decoration{position:absolute;font-size:180px;line-height:1;right:-26px;bottom:7px;color:#dce4cb;transform:rotate(15deg);pointer-events:none}
+.question-card{padding:28px;border-radius:20px;box-shadow:0 8px 32px #223d2a06;border-color:#dce2d5}
+.start-caption{margin-bottom:22px}.start-caption .small-label{font-size:9px;color:#8a967a;letter-spacing:2px;display:block;margin-bottom:5px}.start-caption h2{font-size:20px;letter-spacing:-.6px}
+.start-badge{color:#60774e;background:#eff4e6;border:1px solid #dfe9d1;padding:6px 10px;border-radius:20px;font-size:10px;white-space:nowrap}
+.visually-hidden{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.source-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px}
+.source-choices button{display:flex;align-items:center;gap:12px;text-align:left;padding:16px;border:1px solid #e1e6dc;border-radius:12px;background:#fff;color:#344b3e;transition:background .18s,border-color .18s,box-shadow .18s}
+.source-choices button:hover{background:#f8faf3;border-color:#a0b28d}.source-choices button[aria-pressed=true]{border-color:#6c8c52;background:#f4f8ec;box-shadow:0 0 0 1px #6c8c5220}
+.source-choices strong{display:block;font-size:12px;font-weight:600}.source-choices small{display:block;font-size:10px;color:#7b8870;margin-top:3px}
+.choice-icon{display:grid;place-items:center;width:36px;height:36px;flex-shrink:0;background:#edf2e6;border-radius:10px;font-size:24px;color:#658048}
+.choice-indicator{width:15px;height:15px;flex-shrink:0;margin-left:auto;border-radius:50%;border:1px solid #c8d3bf;background:white}
+[aria-pressed=true]>.choice-indicator{border:4px solid #638348;background:#f7faef}
+.question-label{display:block;font-size:11px;font-weight:600;margin-bottom:9px}
+#question{border:1px solid #e5e9df;background:#fafbf7;border-radius:12px;min-height:115px;font-size:13px}
+#question:focus{background:white;border-color:#8ea978}.question-bottom{padding-top:19px}.question-bottom .primary{padding:13px 24px;border-radius:10px;box-shadow:0 4px 9px #28554815}
+.primary:hover{background:#1d4338}.primary span[aria-hidden]{font-size:17px;margin-left:12px}
+#article-source-fields{padding:18px;border-radius:12px;background:#fafbf6;border:1px solid #e6eadf;margin-bottom:20px}
+.upload-zone{align-items:center;text-align:center;padding:18px;border:1px dashed #b9c8a8;background:#f2f6e9;border-radius:10px;margin-bottom:16px;gap:4px}
+.upload-heading{font-size:13px;font-weight:600}.upload-heading>span{font-size:22px;vertical-align:middle;margin-right:6px}
+.upload-zone input{font-size:11px;max-width:340px;margin-top:8px;background:transparent;border:0}.upload-zone input::file-selector-button{padding:6px 12px;border:1px solid #c3d0b2;border-radius:6px;background:white;color:#365d43;font:inherit;margin-right:12px;cursor:pointer}
+.example{border-radius:16px;background:#fcfdf9;padding:22px}.example:hover{box-shadow:0 6px 20px #243c2d08}.example:nth-child(2) .example-icon{background:#f4edda;color:#a08641}.example-icon{border-radius:50%;width:39px;height:39px}
+.section-heading{margin-top:28px}.process-strip{border-top:1px solid var(--line);margin-top:28px;padding-top:22px}.process-number{font-style:italic}
+.panel,.aside-card,.saved-card{border-radius:16px}.steps{gap:12px}.steps li{border-radius:8px 8px 0 0;padding:12px 6px;line-height:1.6}.steps li.current{background:#edf3e5;border-color:#608345}.steps li.completed{color:#55724b;border-color:#c0d0ad}.steps li.completed:before{content:"✓";background:#e3edd7;border-color:#c6d8b5;color:#4e703e}
+@media(min-width:1400px){main{padding-top:38px}}
+@media(max-width:1150px) and (min-width:701px){.hero{gap:20px;grid-template-columns:1.15fr 1fr}.hero h1{font-size:29px}.journey-map{padding:18px}.source-choices button{padding:12px;gap:8px}.choice-icon{width:30px;height:30px}.source-choices small{font-size:9px}}
+@media(max-width:850px) and (min-width:701px){.hero{grid-template-columns:1fr}.journey-map{display:none}}
+@media(max-width:700px){.hero{grid-template-columns:1fr;gap:24px;padding:0 0 27px}.hero h1{font-size:32px;letter-spacing:-1.5px}.hero .eyebrow{margin-bottom:15px;font-size:8px}.hero p{font-size:12px}.hero-meta{margin-top:15px}.journey-map{padding:15px 18px;border-radius:18px;transform:none}.journey-caption{padding-bottom:10px;font-size:10px}.journey-stops{grid-template-columns:1fr 1fr;gap:15px 10px;margin-top:14px}.journey-stops:before{display:none}.journey-stops>div{gap:8px}.journey-stops b{width:27px;height:27px;font-size:9px}.journey-stops>div>span{font-size:11px}.journey-stops small{font-size:9px}.journey-stops i{display:none}.journey-decoration{font-size:140px}.question-card{padding:20px;border-radius:17px}.start-caption{gap:10px;flex-wrap:wrap}.start-caption h2{font-size:19px}.start-badge{font-size:9px;padding:4px 8px}.source-choices{gap:8px}.source-choices button{position:relative;align-items:flex-start;flex-direction:column;gap:8px;padding:13px 10px}.choice-icon{height:30px;width:30px;font-size:21px}.choice-indicator{position:absolute;right:11px;top:15px}.source-choices strong{font-size:11px}.source-choices small{font-size:9px}.question-bottom{align-items:flex-start;flex-direction:column;gap:12px}.question-bottom .primary{width:100%}#article-source-fields{padding:12px}.upload-zone{padding:13px 6px}.steps{gap:4px}.steps li{padding:9px 3px;font-size:9px;gap:4px}.steps li:before{width:18px;height:18px}.process-strip{gap:16px}.hero-heading br{display:initial}}
+@media(prefers-reduced-motion:reduce){.source-choices button{transition:none}}
+@media print{.hero{display:block}.journey-map{display:none}.panel,.stat,.aside-card,.question-card{box-shadow:none}body{background:white}}

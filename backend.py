@@ -155,6 +155,9 @@ def evaluate(data):
     return dict(id=secrets.token_hex(12), question=question.strip(), kind=kind, profile=clean, checks=checks, conclusion=conclusion, created_at=now(), opened_sources=[], sources=[s for s in POLICIES if s['kind']==kind], disclaimer='教学演示：政策与学生数据为示例，不构成官方资格决定。')
 
 def summary(s, language='zh-CN'):
+    if s.get('kind') == 'document':
+        from document_reviews import export
+        return export(s, language)
     if language == 'en':
         return english_summary(s)
     p = s['profile']

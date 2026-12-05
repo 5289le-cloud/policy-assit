@@ -13,6 +13,8 @@ from flask import Flask, jsonify, request, session, send_file
 from werkzeug.exceptions import HTTPException
 
 import backend
+import documents
+import document_reviews
 
 
 def load_secret(production):
@@ -76,6 +78,10 @@ def create_app(test_config=None):
 
     @app.before_request
     def protect_api():
+        if request.path == '/api/documents' and request.method == 'POST':
+            request.max_content_length = documents.MAX_UPLOAD + 65536
+        elif request.path.endswith('/verify-document') and request.method == 'POST':
+            request.max_content_length = 131072
         if request.method in ('POST', 'PUT', 'PATCH', 'DELETE'):
             owner = visitor()
             supplied = request.headers.get('X-CSRF-Token', '')
@@ -138,6 +144,41 @@ def create_app(test_config=None):
             raise ValueError('请求必须是对象')
         return data
 
+    @app.get('/api/documents')
+    def document_list():
+        return jsonify(documents.list_documents(visitor()))
+
+    @app.post('/api/documents')
+    def document_upload():
+        uploaded = request.files.get('file')
+        if uploaded is None or not uploaded.filename:
+            raise ValueError('请选择文章文件')
+        passages = documents.extract_isolated(uploaded.filename, uploaded.read(documents.MAX_UPLOAD + 1))
+        record = documents.save(visitor(), uploaded.filename, passages)
+        return jsonify(id=record['id'], name=record['name']), 201
+
+    @app.get('/api/documents/<doc_id>')
+    def document_read(doc_id):
+        return jsonify(documents.get(visitor(), doc_id))
+
+    @app.post('/api/documents/<doc_id>/search')
+    def document_search(doc_id):
+        record = documents.get(visitor(), doc_id)
+        return jsonify(documents.search(record, body().get('question')))
+
+    @app.post('/api/documents/<doc_id>/review')
+    def document_review_start(doc_id):
+        return jsonify(document_reviews.start(visitor(), doc_id, body())), 201
+
+    @app.post('/api/sessions/<sid>/verify-document')
+    def document_review_verify(sid):
+        return jsonify(document_reviews.verify(visitor(), sid, body())), 201
+
+    @app.delete('/api/documents/<doc_id>')
+    def document_delete(doc_id):
+        documents.delete(visitor(), doc_id)
+        return jsonify(status='ok')
+
     @app.post('/api/evaluate')
     def evaluate():
         return jsonify(backend.persist(backend.evaluate(body()), owner=visitor())), 201
@@ -196,7 +237,7 @@ def main():
     from waitress import serve
     app = create_app()
     print(f'Policy-Assist running at http://{args.host}:{args.port}', flush=True)
-    serve(app, host=args.host, port=args.port, threads=4, max_request_body_size=32768,
+    serve(app, host=args.host, port=args.port, threads=4, max_request_body_size=documents.MAX_UPLOAD + 65536,
           max_request_header_size=16384, channel_timeout=30, clear_untrusted_proxy_headers=True)
 
 

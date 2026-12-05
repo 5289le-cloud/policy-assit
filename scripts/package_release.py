@@ -4,8 +4,10 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ['.gitignore', '.env.example', 'README.md', 'DEPLOY.md', 'render.yaml',
-         'requirements.txt', 'backend.py', 'server.py', 'localization.py', 'policies.json']
-FOLDERS = ['static', 'scripts', 'tests']
+         'requirements.txt', 'backend.py', 'server.py', 'localization.py', 'policies.json',
+         'pythonanywhere_wsgi.py', 'DEPLOY_PYTHONANYWHERE.md', 'documents.py', 'document_reviews.py',
+         'examples/校园创新项目申请指南_上传示例.txt', 'examples/示例文档使用说明.txt']
+FOLDERS = ['static', 'scripts', 'tests', 'docs']
 
 
 def main():
@@ -14,7 +16,7 @@ def main():
     files = [ROOT / name for name in FILES]
     for directory in FOLDERS:
         files.extend(path for path in (ROOT / directory).rglob('*')
-                     if path.is_file() and path.suffix in {'.py', '.html', '.css', '.js', '.json'}
+                     if path.is_file() and path.suffix in {'.py', '.html', '.css', '.js', '.json', '.md'}
                      and '__pycache__' not in path.parts)
     with zipfile.ZipFile(destination, 'w', zipfile.ZIP_DEFLATED) as archive:
         for path in sorted(files):

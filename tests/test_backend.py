@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import sqlite3
+from contextlib import closing
 from concurrent.futures import ThreadPoolExecutor
 from unittest.mock import patch
 import unittest
@@ -217,7 +218,9 @@ class IsolationTests(unittest.TestCase):
         self.assertEqual(anonymous.get('/api/reviews').status_code, 401)
         self.assertEqual(anonymous.post('/api/evaluate', json=data(), headers={'X-CSRF-Token': self.token}).status_code, 403)
         cookie = self.client.get_cookie('policy_visitor').value
-        anonymous.set_cookie('policy_visitor', cookie[:-1] + ('A' if cookie[-1] != 'A' else 'B'))
+        signed, signature = cookie.rsplit('.', 1)
+        forged = ('A' if signature[0] != 'A' else 'B') + signature[1:]
+        anonymous.set_cookie('policy_visitor', signed + '.' + forged)
         self.assertEqual(anonymous.get('/api/reviews').status_code, 401)
 
     def test_identity_and_records_survive_app_restart(self):
@@ -265,7 +268,7 @@ class MigrationTests(unittest.TestCase):
             backend.DB_PATH = Path(tmp) / 'legacy.db'
             record = backend.evaluate(data())
             try:
-                with sqlite3.connect(backend.DB_PATH) as db:
+                with closing(sqlite3.connect(backend.DB_PATH)) as db, db:
                     db.execute('CREATE TABLE sessions (id TEXT PRIMARY KEY, payload TEXT NOT NULL, saved INTEGER DEFAULT 0, updated TEXT NOT NULL)')
                     db.execute('INSERT INTO sessions VALUES (?,?,?,?)', (record['id'], json.dumps(record), 1, backend.now()))
                 app = create_app({'TESTING': True, 'SECRET_KEY': 'migration-test-' * 4})
