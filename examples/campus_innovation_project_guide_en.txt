@@ -1,0 +1,44 @@
+Campus Innovation Project Application Guide
+Fictional Teaching Example
+
+Notice
+This document was created for the Policy-Assist demonstration. All institutions, projects, dates, and rules are fictional. It does not represent the actual policy of any university. Use this document as the source of evidence for the demonstration only.
+
+1. Project Overview
+The Campus Innovation Project supports students in developing and testing improvements to campus life, such as accessible navigation, study-space booking, reuse initiatives, and information services. Applicants must submit a project proposal and demonstrate their outcomes at the end of the project.
+
+2. Applicant Status
+The project leader must be a currently enrolled undergraduate student and remain enrolled throughout the project period. Postgraduate students may participate as team members but may not serve as project leaders. Graduates may neither lead a project nor count toward the required team size.
+
+3. Academic Requirements
+The project leader must have a GPA of at least 3.0 on a 4.0 scale for the most recent semester. Other team members have no GPA requirement. Applicants must submit the leader's transcript for that semester. A cumulative GPA cannot replace the most recent semester's GPA.
+
+4. Team Size
+Each team must have between two and five currently enrolled students, including the project leader. Members may come from different academic programmes. Each student may join only one team in the same application round, and each team may submit only one application.
+
+5. Academic Supervisor
+Each team must obtain written consent from an academic supervisor. Acceptable evidence includes a signed confirmation form or an email explicitly identifying the project and confirming the supervisor's willingness to supervise it. Verbal agreement does not replace written evidence.
+
+6. Required Application Materials
+An application must include a project proposal, a team member list, the leader's most recent semester transcript, the supervisor's written consent, and an itemized budget. The proposal must describe the problem, intended users, implementation steps, evaluation methods, and schedule. The proposal body must not exceed 3,000 words; appendices are excluded from this limit.
+
+7. Application Deadline
+The deadline for this round is 15 March 2027 at 17:00 Beijing time (UTC+8). Submission is complete only when the application system records the submission and issues a receipt. Saving a draft, uploading only some materials, or sending a general inquiry email does not constitute a completed submission.
+
+8. Supplementary Materials
+A team that completed submission and obtained a receipt before the deadline may provide supplementary materials only if it receives a request from the Project Office. The requested materials must be provided within three calendar days after the request is issued. Only the materials listed in the request may be supplemented. Teams that did not complete submission before the deadline cannot use this process to submit a new application.
+
+9. Funding and Budget
+The maximum funding request is RMB 3,000 per project. The budget must itemize the purpose, quantity, and estimated cost of each expense. Eligible categories include prototype materials, necessary software services, and printing for the presentation of project outcomes. Personal meals, gifts, entertainment, and equipment unrelated to the project are not eligible. The amount requested is not necessarily the amount awarded.
+
+10. Project Period and Deliverables
+The project period runs from 1 April 2027 through 30 June 2027. Teams must submit an interim progress statement by 15 May 2027 and a final report with a link to their project demonstration by 30 June 2027. The project leader must be available throughout the project period.
+
+11. Requests for an Academic Exception
+A leader whose most recent semester GPA is at least 2.8 but below 3.0 may request an exception to the academic requirement by submitting a supervisor's recommendation letter with the application. The letter must explain the applicant's relevant abilities and suitability to lead the project. Requesting an exception does not mean that the exception has been approved. Approval must be established by a written decision from the Project Office. Applicants with a GPA below 2.8 are not eligible for this exception route.
+
+12. Eligibility and Selection
+Meeting the application requirements only makes an application eligible for review; it does not guarantee project selection or funding. Reviewers will also consider the value of the problem, feasibility of the proposal, evaluation design, and budget justification. The final selection and funding amount are determined by written notification.
+
+13. Uncertain or Unspecified Circumstances
+If applicant status, academic results, required materials, or an exception decision cannot be confirmed, obtain supporting evidence or consult the Project Office. Missing information must not be treated as proof that a requirement has been met. Circumstances not addressed in this guide require further clarification.

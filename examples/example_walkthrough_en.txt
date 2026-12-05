@@ -1,0 +1,33 @@
+Policy-Assist: English Article Walkthrough
+
+Upload campus_innovation_project_guide_en.txt, not this walkthrough. All scenarios and rules are fictional teaching examples. The English guide uses a 3,000-word proposal limit; the separate Chinese example uses a 3,000-character limit.
+
+AI workflow
+1. Choose "My own article" on the home page and upload the English guide.
+2. Enter one of the questions below. Personal background is already included.
+3. Enable AI assistance and start the review.
+4. Check the automatically retrieved sources and prefilled background. Continue to the AI condition review.
+5. Review the individual conditions, assessments, and reasons. Edit as needed, then confirm each assessment or confirm all.
+6. Generate the summary and save or export it. Unconfirmed assessments may remain tentative. Confirming missing information does not mean that a requirement is met.
+
+Scenario 1: Ordinary Application
+Question: I am an enrolled undergraduate with a latest-semester GPA of 3.2. Our team has three enrolled undergraduates, each on only this team. Our supervisor emailed consent naming the project. I remain enrolled and available throughout the project period. Do we meet the application requirements?
+Check: Separate student status, GPA, team size, and supervisor evidence. Do not treat eligibility for review as guaranteed funding.
+
+Scenario 2: Academic Exception
+Question: I am an enrolled undergraduate with a latest-semester GPA of 2.9. I have a supervisor's recommendation letter but no written exception approval. Do I meet the academic requirement?
+Check: The usual threshold is 3.0. Being allowed to request an exception is different from having an approved exception.
+
+Scenario 3: Late Submission
+Question: I saved a draft at 16:50 on 15 March 2027, Beijing time, but did not submit it. At 17:10 I was ready to submit. I have no receipt or request for supplementary materials. Can I use the supplementary-materials process to apply?
+Check: Saving a draft is not submission. The supplementary process cannot be used for a new late application.
+
+Scenario 4: Budget
+Question: Our budget is RMB 3,500: prototype materials 2,000, software 800, team meals 500, and gifts 200. Do the amount and expense categories comply with the guide?
+Check: Review the total funding cap and the eligibility of expense categories separately.
+
+Confirmation demo
+Confirm a card, then edit its reason: its confirmation should clear. Confirm all cards, then edit the background: all confirmations should clear. Leave one card unconfirmed and generate a summary to see the distinction between confirmed and tentative assessments. Save, reopen, and export the record.
+
+Without AI
+Use keyword search, select 1-10 source passages, and enter your background and assessments manually. This mode requires opening sources, confirming scope, and supplying reasons before marking a condition as met or unmet.

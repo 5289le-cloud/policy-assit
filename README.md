@@ -69,11 +69,11 @@ chmod 600 .env
 
 ## 试用材料
 
-上传 [校园创新项目申请指南](examples/校园创新项目申请指南_上传示例.txt)，输入：
+上传 [英文申请指南](examples/campus_innovation_project_guide_en.txt)，输入：
 
-> 我是在读本科生，最近一学期绩点 2.9，已获得指导教师推荐信，但还没有收到成绩例外审批结果。我是否满足成绩要求？
+> I am an enrolled undergraduate with a latest-semester GPA of 2.9. I have a supervisor's recommendation letter but no written exception approval. Do I meet the academic requirement?
 
-观察 AI 是否区分「可以申请例外」与「例外已经获批」，再确认或修改判断。更多问题见 [示例文档使用说明](examples/示例文档使用说明.txt)。
+观察 AI 是否区分「可以申请例外」与「例外已经获批」，再确认或修改判断。更多英文问题见 [English walkthrough](examples/example_walkthrough_en.txt)。原[中文指南](examples/校园创新项目申请指南_上传示例.txt)仍保留供对照。
 
 ## 当前能力与边界
 
