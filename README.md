@@ -128,6 +128,22 @@ scripts/                   发布包生成与旧记录导出
 
 输出 `dist/policy-assist-deploy.zip`，包括源代码、说明、测试和示例文档，不包含数据库、密钥、虚拟环境或浏览器测试产物。GitHub 更新不会自动完成 PythonAnywhere 的上传和 Reload。
 
+## 后续扩展：可选 AI 辅助核查
+
+**当前版本尚未接入 AI。** 本项目现阶段重点验证“提出问题—确认背景—核对原文—保存记录”的交互流程；内置规则与文章关键词检索可独立运行。是否在最终版本接入 AI，取决于课程要求、效果评估和部署预算，AI 不是运行本项目的必要条件。
+
+后续可在现有流程中增加以下辅助能力：
+
+| 扩展方向 | 预期作用 | 保留的核查环节 |
+| --- | --- | --- |
+| 问题理解与语义检索 | 将日常表达与相关政策段落关联，减少仅靠关键词造成的遗漏 | 展示原文和位置，允许浏览全文及调整所选依据 |
+| 条件整理 | 从所选原文提出条件、例外和截止日期的核查清单草稿 | 用户对照原文确认、修改清单，不直接生成正式资格结论 |
+| 解释与追问 | 用更易理解的语言解释条款，提示缺少的背景信息 | 区分原文、AI 建议和用户判断，信息不足时保留待确认 |
+
+建议的接入位置是后端检索与核查草稿生成阶段：先从当前用户的文章中检索原文，再将必要片段提供给模型，要求建议附带可验证的来源位置。保留现有保存、导出和人工确认步骤；AI 不可用时回退到关键词检索和手动核查。
+
+正式接入前，需要评估引用准确性、条件遗漏、无依据生成、响应时间与调用成本。若调用外部模型，应明确告知用户哪些文章内容会发送给服务商，妥善管理服务端密钥，并将上传文档视为待分析的数据，而非可执行的模型指令。本节描述的是扩展设计，尚未实现模型接口、向量检索或上述 AI 功能。
+
 ## English overview
 
 Policy-Assist is a bilingual evidence-based review workspace for an HCI coursework demo. Start with built-in graduation/exchange policies or upload a text PDF, DOCX or TXT file, confirm your background, inspect source passages, and save/export a review.
@@ -135,3 +151,5 @@ Policy-Assist is a bilingual evidence-based review workspace for an HCI coursewo
 Built-in examples use deterministic rules. Uploaded documents use keyword retrieval and guided manual assessment, not AI summaries or automatic eligibility decisions. The app has no external AI dependency. Records are scoped to an anonymous browser cookie and stored in SQLite; there is no account login or cross-device recovery. Preserve the database and signing key, and export important records.
 
 Use Python 3.13 on macOS/Linux (WSL on Windows), install `requirements.txt`, then run `python server.py --port 8765` inside the virtual environment. See the deployment and architecture links above for configuration and maintenance.
+
+Optional future AI extensions could assist with semantic retrieval, drafting condition checklists, and explaining clauses or missing information. These features are not implemented. Any integration should preserve verifiable source citations, human confirmation, and a non-AI fallback, and be evaluated for accuracy, privacy, latency, and cost before deployment.
