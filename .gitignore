@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+data/
+artifacts/
+.DS_Store
+*.log
+.venv/
+.env
+.env.*
+!.env.example
+dist/
+*.db
+*.db-shm
+*.db-wal
+*.secret
