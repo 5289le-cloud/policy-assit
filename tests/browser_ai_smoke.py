@@ -24,7 +24,25 @@ class Model(BaseHTTPRequestHandler):
         index = data['passages'][0]['index']
         conditions = [{'label':'至少完成 30 学分','source_indices':[index]},
                       {'label':'须有指导教师','source_indices':[index]}]
-        raw = json.dumps({'choices':[{'finish_reason':'stop','message':{'content':json.dumps({'conditions':conditions})}}]}).encode()
+        result = {'conditions':conditions}
+        if 'partial_document' in data:
+            result = {'interpretation':'你想了解申请所需学分及其他条件。','status':'answered','claims':[{'text':'文稿要求至少30学分，并获得指导教师同意。','source_indices':[index]}],'missing_information':[]}
+        if 'partial_document' in data:
+            if '我有32学分' in data['question']:
+                result['user_facts'] = [{'text':'学分为32', 'quote':'我有32学分'}, {'text':'不可靠背景', 'quote':'不在问题中的原句'}]
+            elif '2024' in data['question']:
+                result['user_facts'] = ['2024级计算机科学硕士']
+                result['profile_fields'] = [
+                    {'field':'intake','value':2024,'quote':'2024'},
+                    {'field':'degree','value':'硕士','quote':'硕士'},
+                    {'field':'programme','value':'计算机科学','quote':'计算机科学'}]
+        if 'confirmed_background' in data:
+            result = {'conditions':[
+                {'label':'至少完成30学分','source_indices':[index], 'value':'32学分',
+                 'reason':'32学分达到30学分门槛','status':'met','user_quotes':['我有32学分']},
+                {'label':'获得指导教师同意','source_indices':[index], 'value':'',
+                 'reason':'尚未提供指导教师同意情况','status':'missing','user_quotes':[]}]}
+        raw = json.dumps({'choices':[{'finish_reason':'stop','message':{'content':json.dumps(result)}}]}).encode()
         self.send_response(200); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(raw)
 
 
@@ -36,7 +54,7 @@ def run():
     try:
         with tempfile.TemporaryDirectory(prefix='policy-ai-browser-') as temp:
             port, debug = free_port(), free_port()
-            env={**os.environ,'POLICY_ASSIST_DB':str(Path(temp)/'test.db'), 'APP_ENV':'development',
+            env={**os.environ, 'POLICY_ASSIST_LOAD_ENV':'0','POLICY_ASSIST_DB':str(Path(temp)/'test.db'), 'APP_ENV':'development',
                  'AI_ENABLED':'1','AI_BASE_URL':f'http://127.0.0.1:{model.server_port}',
                  'AI_API_KEY':'local-test-only','AI_MODEL':'test','AI_USER_DAILY_LIMIT':'10','AI_GLOBAL_DAILY_LIMIT':'100'}
             with open(Path(temp)/'process.log','w') as log:
@@ -52,44 +70,70 @@ def run():
                     cdp.call('Emulation.setDeviceMetricsOverride',dict(width=1280,height=900,deviceScaleFactor=1,mobile=False))
                     cdp.call('Page.navigate',{'url':f'http://127.0.0.1:{port}'})
                     cdp.click('[data-source-choice=document]')
-                    cdp.fill('#question','申请学分条件是什么？')
+                    cdp.fill('#question','我有32学分，申请学分条件是什么？')
                     cdp.js("""(() => {const dt=new DataTransfer();dt.items.add(new File(['申请条件：须完成30学分，并获得指导教师同意。'], 'guide.txt',{type:'text/plain'}));document.querySelector('#review-file').files=dt.files;})()""")
-                    cdp.click('#question-form [type=submit]'); cdp.wait('!!document.querySelector("#generate-ai")')
-                    cdp.click('[name=passages]'); cdp.fill('[name=background]','我有32学分。')
-                    cdp.click('#generate-ai')
-                    assert Model.calls==0
-                    cdp.click('#ai-consent'); cdp.click('#generate-ai')
-                    cdp.wait('!!document.querySelector("#ai-confirm")')
-                    cdp.fill('[data-ai-label="0"]','已批准的学分至少为30')
-                    cdp.click('#document-background [type=submit]')
-                    assert not cdp.js('!!document.querySelector("#document-check-form")')
+                    cdp.click('#use-ai-answer')
+                    cdp.click('#question-form [type=submit]'); cdp.wait('!!document.querySelector("#document-background")')
+                    assert cdp.js('document.querySelector(".ai-answer").textContent.includes("文稿要求至少30学分")')
+                    assert not cdp.js('!!document.querySelector("[name=passages]")')
+                    assert not cdp.js('!!document.querySelector("#browse-review-evidence")')
+                    assert cdp.js('document.querySelector("[name=background]").value') == '学分为32'
+                    assert cdp.js('document.querySelector("#main").textContent.includes("部分背景未能可靠对应")')
+                    assert Model.calls == 1
                     cdp.click('[data-language=en]')
-                    assert cdp.js('document.querySelector("[data-ai-label]").value')=='已批准的学分至少为30'
+                    assert cdp.js('document.querySelector("[name=background]").value') == '学分为32'
                     cdp.click('[data-language="zh-CN"]')
-                    cdp.screenshot('ai-draft-desktop.png')
+                    cdp.screenshot('ai-auto-evidence-desktop.png')
                     cdp.call('Emulation.setDeviceMetricsOverride',dict(width=390,height=844,deviceScaleFactor=1,mobile=True))
                     assert cdp.js('document.documentElement.scrollWidth <= innerWidth')
-                    cdp.screenshot('ai-draft-mobile.png')
-                    # Changing evidence invalidates a previous draft without losing background.
-                    cdp.click('[name=passages]'); assert not cdp.js('!!document.querySelector("#ai-confirm")')
-                    cdp.click('[name=passages]'); cdp.click('#generate-ai'); cdp.wait('!!document.querySelector("#ai-confirm")')
-                    cdp.click('#discard-ai'); assert not cdp.js('!!document.querySelector("#ai-confirm")')
-                    cdp.click('#generate-ai'); cdp.wait('!!document.querySelector("#ai-confirm")')
-                    cdp.fill('[data-ai-label="0"]','已批准的学分至少为30')
-                    cdp.click('[name=ai-keep][value="1"]')
-                    cdp.click('#ai-confirm'); cdp.click('#document-background [type=submit]')
+                    cdp.screenshot('ai-auto-evidence-mobile.png')
+                    cdp.click('#document-background [type=submit]')
                     cdp.wait('!!document.querySelector("#document-check-form")')
-                    assert cdp.js('document.querySelectorAll("[data-check]").length')==1
-                    assert cdp.js('document.querySelector("legend").textContent')=='已批准的学分至少为30'
-                    cdp.fill('[name=value-0]','32学分'); cdp.fill('[name=reason-0]','32大于30'); cdp.fill('[name=status-0]','met'); cdp.click('[name=scope]')
-                    cdp.click('[data-action=source]'); cdp.wait('document.querySelector("#source-record-status")?.textContent.includes("已")'); cdp.click('[data-action=close-source]')
+                    assert cdp.js('document.querySelectorAll("[data-check]").length') == 2
+                    assert cdp.js('document.querySelector("[name=value-0]").value') == '32学分'
+                    assert cdp.js('document.querySelector("[name=status-0]").value') == 'met'
+                    assert cdp.js('document.querySelector("[name=status-1]").value') == 'missing'
+                    assert cdp.js('document.querySelector("[name=reason-0]").value').startswith('32学分')
+                    cdp.fill('[name=value-0]','32学分'); cdp.fill('[name=reason-0]','32大于30'); cdp.fill('[name=status-0]','met')
+                    cdp.click('[data-confirm-check]')
+                    assert cdp.js('document.querySelector("[data-check]").dataset.confirmed') == 'true'
+                    cdp.fill('[name=reason-0]','32大于30，确认学分要求')
+                    assert cdp.js('document.querySelector("[data-check]").dataset.confirmed') == 'false'
+                    cdp.click('#confirm-all-checks')
+                    assert cdp.js('document.querySelectorAll("[data-confirmed=true]").length') == 2
+                    cdp.screenshot('ai-confirm-mobile.png')
+                    cdp.call('Emulation.setDeviceMetricsOverride',dict(width=1280,height=900,deviceScaleFactor=1,mobile=False))
+                    cdp.screenshot('ai-confirm-desktop.png')
                     cdp.click('#document-check-form [type=submit]'); cdp.wait('!!document.querySelector("[data-action=save]")')
                     cdp.click('[data-action=save]'); cdp.wait('document.querySelector(".page-title")?.textContent.includes("已保存")')
                     sid=cdp.js('location.hash.split("/")[1]')
                     exported=cdp.js(f'(async()=>await (await fetch("/api/sessions/{sid}/export?lang=en")).text())()')
-                    assert 'AI-assisted' in exported and '申请条件：' in exported
+                    assert 'User confirmed: True' in exported
+                    assert '申请条件：' in exported
+                    cdp.screenshot('ai-summary-desktop.png')
+                    cdp.call('Emulation.setDeviceMetricsOverride',dict(width=390,height=844,deviceScaleFactor=1,mobile=True))
+                    assert cdp.js('document.documentElement.scrollWidth <= innerWidth')
+                    cdp.screenshot('ai-summary-mobile.png')
+                    assert 'AI document answer' in exported and '文稿要求至少30学分' in exported
+                    # Both sample cards share the AI flow; unknown fields remain empty.
+                    for kind in ['graduation', 'exchange']:
+                        cdp.js("location.hash='home'")
+                        cdp.wait('!!document.querySelector("#question-form")')
+                        cdp.click(f'[data-action=example][data-kind={kind}]')
+                        cdp.click('#use-ai-answer')
+                        cdp.click('#question-form [type=submit]')
+                        cdp.wait('!!document.querySelector("#profile-form")')
+                        assert cdp.js('document.querySelector("[name=intake]").value') == '2024'
+                        assert cdp.js('document.querySelector("[name=degree]").value') == '硕士'
+                        field = 'credits' if kind == 'graduation' else 'gpa'
+                        assert cdp.js(f'document.querySelector("[name={field}]").value') == ''
+                        assert cdp.js('document.querySelector(".ai-answer") !== null')
+                        cdp.click('[name=acknowledge_missing]')
+                        cdp.click('#profile-form [type=submit]')
+                        cdp.wait('location.hash.startsWith("#result/")')
+                        assert cdp.js('document.querySelector(".ai-answer") !== null')
                     assert not cdp.errors,cdp.errors
-                    print('AI BROWSER SMOKE PASSED: consent, editable drafts, citations, invalidation, fallback, mobile, bilingual, review and export',flush=True)
+                    print('AI BROWSER SMOKE PASSED: automatic AI evidence, background prefill, sample AI, saved answers, mobile, bilingual, review and export',flush=True)
                 finally:
                     if cdp: cdp.sock.close()
                     for process in processes:

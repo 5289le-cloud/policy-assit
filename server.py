@@ -185,6 +185,15 @@ def create_app(test_config=None):
                 raise ValueError('AI 草稿已失效，请重新生成或使用手动核查') from None
         return jsonify(document_reviews.start(visitor(), doc_id, data)), 201
 
+    @app.post('/api/documents/<doc_id>/ai-answer')
+    def document_ai_answer(doc_id):
+        document = documents.get(visitor(), doc_id)
+        data = body()
+        if data.get('consent') is not True:
+            raise ValueError('请先同意将问题与文稿内容发送给 AI 服务')
+        question = document_reviews.text(data.get('question'), '请输入核查问题', 300)
+        return jsonify(ai_service.answer_question(visitor(), question, document))
+
     @app.post('/api/documents/<doc_id>/ai-draft')
     def document_ai_draft(doc_id):
         document = documents.get(visitor(), doc_id)
@@ -207,9 +216,29 @@ def create_app(test_config=None):
         documents.delete(visitor(), doc_id)
         return jsonify(status='ok')
 
+    @app.post('/api/ai/sample')
+    def sample_ai_answer():
+        data = body()
+        if data.get('consent') is not True:
+            raise ValueError('请先同意将问题与示例政策发送给 AI 服务')
+        question = document_reviews.text(data.get('question'), '请输入核查问题', 300)
+        kind = data.get('kind')
+        if kind not in ('graduation', 'exchange'):
+            raise ValueError('请选择毕业或交换示例')
+        sources = [p for p in backend.POLICIES if p['kind'] == kind]
+        document = {'id': 'sample:' + kind, 'name': kind, 'passages': [
+            {'kind': 'paragraph', 'number': i + 1,
+             'text': p['title'] + '（教学示例）\n适用范围：' + p['scope'] + '\n' + p['text']}
+            for i, p in enumerate(sources)]}
+        return jsonify(ai_service.answer_question(visitor(), question, document))
+
     @app.post('/api/evaluate')
     def evaluate():
-        return jsonify(backend.persist(backend.evaluate(body()), owner=visitor())), 201
+        data = body()
+        record = backend.evaluate(data)
+        if data.get('answer_id'):
+            record['ai_answer'] = ai_service.get_answer(visitor(), data['answer_id'], 'sample:' + record['kind'], record['question'])
+        return jsonify(backend.persist(record, owner=visitor())), 201
 
     @app.post('/api/sessions/<sid>/open-source')
     def open_source(sid):
@@ -258,6 +287,9 @@ def create_app(test_config=None):
 
 
 def main():
+    from local_config import load_local_env
+    load_local_env()
+    backend.DB_PATH = Path(os.environ.get('POLICY_ASSIST_DB', backend.ROOT / 'data' / 'policy.db'))
     parser = argparse.ArgumentParser()
     parser.add_argument('--host', default=os.environ.get('HOST', '0.0.0.0' if os.environ.get('PORT') else '127.0.0.1'))
     parser.add_argument('--port', type=int, default=int(os.environ.get('PORT', '8765')))

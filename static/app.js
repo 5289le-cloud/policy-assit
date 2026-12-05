@@ -7,8 +7,8 @@ let sourceTriggerIndex = -1;
 const state = { token: '', saved: [], session: null, question: '', kind: 'graduation', profile: null, editing: false, route: 0 };
 const statusNames = { met: '满足', unmet: '不满足', missing: '未提供', unresolved: '待确认' };
 const statusIcons = { met: '✓', unmet: '×', missing: '!', unresolved: '·' };
-const examples = { graduation: '计算机科学硕士毕业需要多少学分，还需要满足哪些条件？', exchange: '我是否符合欧洲示例海外交换项目的申请要求？' };
-const englishExamples = { graduation: 'How many credits do I need to graduate from the MSc Computer Science programme, and what other requirements apply?', exchange: 'Am I eligible for the sample European overseas exchange programme?' };
+const examples = { graduation: '我是2024级计算机科学硕士，已获批准30学分，研究方法必修课已通过，毕业项目尚未确认。我满足毕业要求吗？', exchange: '我是2024级计算机科学硕士，GPA为3.4（4分制），雅思总分7，听力7、阅读7、口语6.5，写作成绩未提供。我能申请欧洲示例交换项目吗？' };
+const englishExamples = { graduation: 'I am a 2024 MSc Computer Science student with 30 approved credits. I passed research methods; my graduation project is unconfirmed. Can I graduate?', exchange: 'I am a 2024 MSc Computer Science student. My GPA is 3.4/4 and IELTS is 7 overall, listening 7, reading 7, speaking 6.5; writing is not provided. Can I apply for the sample European exchange?' };
 const defaultProfile = { degree: '硕士', programme: '计算机科学', intake: 2024, credits: 30, required_course: 'yes', project: 'unknown', gpa: 3.4, overall: 7, listening: 7, reading: 7, speaking: 6.5, writing: null, language_exempt: false };
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 const e = escapeHTML;
@@ -50,14 +50,14 @@ function steps(current) {
 function home() {
   main.innerHTML = `<section class="hero"><div class="hero-copy"><div class="eyebrow">POLICY-ASSIST / YOUR NEXT STEP</div><div class="hero-heading"><h1>把复杂的政策，<br><em>变成清晰的下一步。</em></h1><p>带上你的问题与文章，<br>我们一起找依据、核条件、留记录。</p></div><div class="hero-meta"><span>原文可追溯</span><span>每一步有依据</span></div></div><aside class="journey-map" aria-label="核查路线"><div class="journey-caption"><span class="journey-dot"></span><span>一份清晰的核查，从这里开始</span><span aria-hidden="true">↗</span></div><div class="journey-stops"><div><b aria-hidden="true">01</b><span>提出问题<small>选好你的核查依据</small></span><i aria-hidden="true">✦</i></div><div><b aria-hidden="true">02</b><span>确认背景<small>让条件与你相关</small></span></div><div><b aria-hidden="true">03</b><span>核对原文<small>把每个判断讲清楚</small></span></div><div><b aria-hidden="true">04</b><span>留下记录<small>下次从这里继续</small></span><i aria-hidden="true">⚑</i></div></div><span class="journey-decoration" aria-hidden="true">✳</span></aside></section>
     <form id="question-form" class="question-card"><div class="card-caption start-caption"><div><span class="small-label">LET’S BEGIN</span><h2><label for="question">这次，你想核查什么？</label></h2></div><span class="start-badge">第一步 · 提出问题</span></div><label class="visually-hidden" for="review-source">核查依据</label><select class="visually-hidden" id="review-source" name="source" tabindex="-1"><option value="sample">示例政策</option><option value="document">我自己的文章</option></select><div class="source-choices" role="group" aria-label="核查依据"><button type="button" data-source-choice="sample" aria-pressed="true"><span class="choice-icon" aria-hidden="true">▤</span><span><strong>示例政策</strong><small>从毕业或交换问题开始</small></span><span class="choice-indicator" aria-hidden="true"></span></button><button type="button" data-source-choice="document" aria-pressed="false"><span class="choice-icon" aria-hidden="true">↥</span><span><strong>我自己的文章</strong><small>上传文件，核查你的问题</small></span><span class="choice-indicator" aria-hidden="true"></span></button></div><div id="article-source-fields" hidden><label class="field upload-zone"><span class="upload-heading"><span aria-hidden="true">↥</span> 选择你的文章</span><span class="hint">PDF / DOCX / TXT</span><input id="review-file" type="file" accept=".pdf,.docx,.txt"></label><label class="field">或使用已上传文章<select id="review-document"><option value="">正在读取文章…</option></select></label><p class="hint">PDF、DOCX、TXT；最多 5 MB、40 页 PDF、15 万字符。扫描件需先 OCR。最多 10 篇文章。</p><p class="hint">选择文件后，点击下方“开始核查”即可继续，无需单独上传。</p><button id="remove-review-document" type="button" class="text-button">删除所选文章</button></div><label class="question-label" for="question">写下你的具体问题</label><textarea id="question" name="question" minlength="2" maxlength="300" required placeholder="例如：我的毕业学分够了，是否还需要完成必修课和毕业项目？" aria-describedby="question-hint">${e(state.question)}</textarea><div id="question-error" class="error" role="alert"></div><div class="question-bottom"><span id="question-hint" class="hint">当前支持：毕业学分 · 海外交换资格<br>以下为教学示例，不连接学校官方政策库。</span><button class="primary" type="submit">开始核查 <span aria-hidden="true">↗</span></button></div></form>
-    <div class="section-heading"><h2>也可以从这些问题开始</h2><span>选择示例后，可继续修改问题</span></div><div class="example-grid"><button class="example" data-action="example" data-kind="graduation"><span class="example-icon" aria-hidden="true">▱</span><span class="overline">GRADUATION</span><h3>我的毕业要求，都满足了吗？</h3><p>核对学分、必修课程与毕业项目，避免遗漏附加条件。</p><span class="example-action">使用毕业核查示例 <span aria-hidden="true">↗</span></span></button><button class="example" data-action="example" data-kind="exchange"><span class="example-icon" aria-hidden="true">↗</span><span class="overline">OVERSEAS EXCHANGE</span><h3>我可以申请这个交换项目吗？</h3><p>对照绩点与语言门槛，辨别校级与接收院校要求。</p><span class="example-action">使用交换核查示例 <span aria-hidden="true">↗</span></span></button></div>
+    <div class="section-heading"><h2>也可以从这些问题开始</h2><span>示例含虚构背景；可勾选 AI 辅助提取并核对</span></div><div class="example-grid"><button class="example" data-action="example" data-kind="graduation"><span class="example-icon" aria-hidden="true">▱</span><span class="overline">GRADUATION</span><h3>我的毕业要求，都满足了吗？</h3><p>AI 可提取问题中的学分与课程信息，辅助对照毕业原文。</p><span class="example-action">使用毕业核查示例 <span aria-hidden="true">↗</span></span></button><button class="example" data-action="example" data-kind="exchange"><span class="example-icon" aria-hidden="true">↗</span><span class="overline">OVERSEAS EXCHANGE</span><h3>我可以申请这个交换项目吗？</h3><p>AI 可提取 GPA 与雅思成绩，辅助解释不同来源的要求。</p><span class="example-action">使用交换核查示例 <span aria-hidden="true">↗</span></span></button></div>
     <div class="process-strip">${[['01', '先确认，适用于谁', '专业、学位和入学年份决定政策范围。'], ['02', '看条件，也看出处', '原文、版本、发布单位一起核对。'], ['03', '把待办，一起留下', '保存证据和仍需向学院确认的问题。']].map(([n, t, p]) => `<div class="process-step"><span class="process-number">${n}</span><div><h3>${t}</h3><p>${p}</p></div></div>`).join('')}</div>`;
   setupReviewSource();
 
 }
 
 function selectField(name, label, options, value, hint = '') {
-  return `<label class="field">${e(label)}<select name="${name}" required>${options.map(([v, t]) => `<option value="${e(v)}" ${String(value) === String(v) ? 'selected' : ''}>${e(t)}</option>`).join('')}</select>${hint ? `<small>${hint}</small>` : ''}</label>`;
+  return `<label class="field">${e(label)}<select name="${name}" required>${value === '' ? '<option value="" selected>未提供，请补充</option>' : ''}${options.map(([v, t]) => `<option value="${e(v)}" ${String(value) === String(v) ? 'selected' : ''}>${e(t)}</option>`).join('')}</select>${hint ? `<small>${hint}</small>` : ''}</label>`;
 }
 
 function numberField(name, label, value, min, max, step = '.5') {
@@ -66,9 +66,9 @@ function numberField(name, label, value, min, max, step = '.5') {
 
 function profile() {
   const p = state.profile || { ...defaultProfile };
-  main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>${state.editing ? '更新背景，重新核查。' : '先确认，这份政策适用于你。'}</h1><p>以下示例信息可修改。请确认后再继续，背景不同，适用条件也可能不同。</p></div></div><div class="two-column"><form id="profile-form" class="panel"><fieldset class="form-section"><legend>学生基本信息</legend><div class="field-grid">${selectField('degree', '学位类型', [['硕士','硕士'],['本科','本科'],['其他','其他 / 联合培养']], p.degree)}${selectField('programme', '所属专业', [['计算机科学','计算机科学'],['其他专业','其他专业']], p.programme)}${numberField('intake', '入学年份', p.intake, 2000, 2100, 1)}</div></fieldset>
+  main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>${state.editing ? '更新背景，重新核查。' : '先确认，这份政策适用于你。'}</h1><p>${state.sampleAnswer ? 'AI 已从问题中提取背景。请核对预填内容，只需补充尚未提供的信息。' : '以下示例信息可修改。请确认后再继续，背景不同，适用条件也可能不同。'}</p></div></div>${state.sampleAnswer ? renderExtractedBackground(state.sampleAnswer) + renderAIAnswer(state.sampleAnswer) : ''}<div class="two-column"><form id="profile-form" class="panel"><fieldset class="form-section"><legend>学生基本信息</legend><div class="field-grid">${selectField('degree', '学位类型', [['硕士','硕士'],['本科','本科'],['其他','其他 / 联合培养']], p.degree)}${selectField('programme', '所属专业', [['计算机科学','计算机科学'],['其他专业','其他专业']], p.programme)}${numberField('intake', '入学年份', p.intake, 2000, 2100, 1)}</div></fieldset>
     ${state.kind === 'graduation' ? `<fieldset class="form-section"><legend>毕业条件</legend><div class="field-grid">${numberField('credits', '已获批准的学分', p.credits, 0, 300, '.5')}${selectField('required_course', '研究方法必修课', [['unknown','尚未确认'],['yes','已完成并通过'],['no','未完成']], p.required_course)}${selectField('project', '毕业项目', [['unknown','尚未确认'],['yes','已完成并通过'],['no','未完成']], p.project)}</div></fieldset>` : `<fieldset class="form-section"><legend>交换申请条件</legend><div class="field-grid">${numberField('gpa', '平均绩点 GPA', p.gpa, 0, 4, '.01')}</div></fieldset><fieldset class="form-section"><legend>语言要求</legend><label class="check-label"><input type="checkbox" name="language_exempt" ${p.language_exempt ? 'checked' : ''}><span>语言要求不适用 / 申请语言豁免<small class="hint">（仍需接收院校书面确认）</small></span></label><div id="language-fields" class="field-grid" ${p.language_exempt ? 'hidden' : ''}>${[['overall','雅思总分'],['listening','听力'],['reading','阅读'],['speaking','口语'],['writing','写作']].map(([key,label]) => numberField(key,label,p[key],0,9)).join('')}</div><p class="hint">单项要求可能高于校级指南，请以适用项目的正式要求为依据。</p></fieldset>`}
-    <div id="missing-notice" class="notice" hidden><strong>还有信息未提供</strong><p id="missing-fields"></p><label class="check-label"><input type="checkbox" name="acknowledge_missing"><span>我已确认上述缺失项，继续进行不完整核查。缺失信息不会被视为满足条件。</span></label></div><div id="profile-error" class="error" role="alert"></div><div class="actions spread"><button type="button" class="text-button" data-action="cancel-profile">← ${state.editing ? '返回原核查' : '修改问题'}</button><button type="submit" class="primary">确认背景并核查 <span aria-hidden="true">→</span></button></div></form><aside class="aside-card"><div class="eyebrow">Your question</div><p class="question-quote" data-no-translate>${e(state.question)}</p><hr><h2>为什么需要这些信息？</h2><p>相同的问题，可能因学位、专业、入学年份或申请项目而得到不同结论。</p><ul><li>当前毕业示例覆盖 2024–2026 级计算机科学硕士。</li><li>交换示例覆盖 2024–2026 级本科和硕士，项目适用性仍需核实。</li><li>超出范围时保留未决状态，不推断你不符合资格。</li></ul><p>资料与核查记录保存在服务端，并按当前浏览器身份隔离，不发送至第三方 AI 服务。</p>${state.editing ? '<div class="notice info">重新核查会创建新记录，原有已保存记录不会被覆盖。</div>' : ''}</aside></div>`;
+    <div id="missing-notice" class="notice" hidden><strong>还有信息未提供</strong><p id="missing-fields"></p><label class="check-label"><input type="checkbox" name="acknowledge_missing"><span>我已确认上述缺失项，继续进行不完整核查。缺失信息不会被视为满足条件。</span></label></div><div id="profile-error" class="error" role="alert"></div><div class="actions spread"><button type="button" class="text-button" data-action="cancel-profile">← ${state.editing ? '返回原核查' : '修改问题'}</button><button type="submit" class="primary">确认背景并核查 <span aria-hidden="true">→</span></button></div></form><aside class="aside-card"><div class="eyebrow">Your question</div><p class="question-quote" data-no-translate>${e(state.question)}</p><hr><h2>为什么需要这些信息？</h2><p>相同的问题，可能因学位、专业、入学年份或申请项目而得到不同结论。</p><ul><li>当前毕业示例覆盖 2024–2026 级计算机科学硕士。</li><li>交换示例覆盖 2024–2026 级本科和硕士，项目适用性仍需核实。</li><li>超出范围时保留未决状态，不推断你不符合资格。</li></ul><p>资料与核查记录按当前浏览器身份隔离。仅在勾选 AI 辅助时，将问题（含其中的背景）与核查依据发送给 AI 服务。</p>${state.editing ? '<div class="notice info">重新核查会创建新记录，原有已保存记录不会被覆盖。</div>' : ''}</aside></div>`;
   updateMissing();
 }
 
@@ -136,13 +136,13 @@ function conflict(s) {
 
 function result(s) {
   if (s.kind === 'document') return documentReview(s, false);
-  main.innerHTML = `${steps(2)}<div class="page-title"><div><div class="eyebrow">Your policy check</div><h1>条件，一条一条核对。</h1><p data-no-translate>${e(s.question)}</p></div><a class="text-button" href="#home">开始新核查 ↗</a></div>${context(s)}<div class="two-column"><div><section class="panel answer-panel">${badge('neutral','临时核查结果')}${isSaved(s) ? ' ' + badge('met','已保存') : ''}<h2>${e(s.conclusion)}</h2><p class="hint">生成于 ${date(s.created_at)} · ${s.sources.length} 份示例来源 · 未进行官方认证</p><div class="notice info">已完成问题与背景匹配。接下来请逐条核对条件，并打开来源检查原文。</div><div class="status-legend">${Object.keys(statusNames).map(st => badge(st)).join('')}</div>${checks(s)}</section>${conflict(s)}${exceptions(s)}</div>${verification(s)}</div>`;
+  main.innerHTML = `${steps(2)}<div class="page-title"><div><div class="eyebrow">Your policy check</div><h1>条件，一条一条核对。</h1><p data-no-translate>${e(s.question)}</p></div><a class="text-button" href="#home">开始新核查 ↗</a></div>${s.ai_answer ? renderAIAnswer(s.ai_answer) : ''}${context(s)}<div class="two-column"><div><section class="panel answer-panel">${badge('neutral','临时核查结果')}${isSaved(s) ? ' ' + badge('met','已保存') : ''}<h2>${e(s.conclusion)}</h2><p class="hint">生成于 ${date(s.created_at)} · ${s.sources.length} 份示例来源 · 未进行官方认证</p><div class="notice info">已完成问题与背景匹配。接下来请逐条核对条件，并打开来源检查原文。</div><div class="status-legend">${Object.keys(statusNames).map(st => badge(st)).join('')}</div>${checks(s)}</section>${conflict(s)}${exceptions(s)}</div>${verification(s)}</div>`;
 }
 
 function review(s) {
   if (s.kind === 'document') return documentReview(s, true);
   const n = unresolved(s).length;
-  main.innerHTML = `${steps(3)}<div class="page-title"><div><div class="eyebrow">Keep the evidence</div><h1>把这次核查，完整留下。</h1><p data-no-translate>${e(s.question)}</p></div>${isSaved(s) ? badge('met','已保存至你的空间') : badge('neutral','尚未保存')}</div>${context(s)}<div class="notice ${n ? '' : 'info'}"><strong>${n ? `核查尚未完成：${n} 项仍待补充或确认` : '已填写条件完成对照，仍需官方确认'}</strong><p>${e(s.conclusion)} 来源已打开 ${s.opened_sources.length} / ${s.sources.length} 份。</p></div><div class="summary-stats">${Object.keys(statusNames).map(st => `<div class="stat"><strong>${s.checks.filter(c => c.status === st).length}</strong><span>${statusNames[st]}</span></div>`).join('')}</div><section class="panel"><div class="card-caption"><h2>逐项核查记录</h2><small>${date(s.created_at)}</small></div>${checks(s)}</section>${conflict(s)}<section class="panel"><h2>下一步，向谁确认？</h2><p class="panel-description">${s.kind === 'graduation' ? '向所在学院教务老师核对课程完成情况、学分认定和最终毕业资格。' : '向国际交流处核对接收项目、单项语言要求、语言豁免证明、申请窗口与名额。'}</p>${n ? `<ul class="open-list">${unresolved(s).map(c => `<li>${e(c.label)}：${e(c.requirement)}</li>`).join('')}</ul>` : '<p class="hint">带上成绩单及本次核查摘要，确认示例规则是否与你的正式培养方案一致。</p>'}<div class="actions"><button class="primary" data-action="save">${isSaved(s) ? '再次保存核查' : '保存核查记录'} <span aria-hidden="true">↓</span></button><a class="secondary" href="/api/sessions/${s.id}/export" download="policy-review.txt">导出文本</a><button class="secondary" data-action="print">打印 / 保存 PDF</button><a class="text-button" href="#result/${s.id}">← 返回条件与证据</a></div><p class="hint">记录按当前浏览器身份保存。请保留本站 Cookie；清除 Cookie、使用无痕模式或更换设备后无法找回原记录。导出包含背景、证据和未决项。</p></section><div class="print-only"><h2>原文证据与来源</h2>${s.sources.map(src => `<article class="print-source"><h3>${e(src.title)}</h3><p>${e(src.filename)} · ${e(src.issuer)} · 版本 ${e(src.version)} · 生效 ${e(src.effective)}</p><p>适用范围：${e(src.scope)} · ${s.opened_sources.includes(src.id) ? '已打开' : '未打开'} · 示例来源，未经官方认证</p><p class="hint" data-english-only hidden>英文参考译文 · 以中文原文为准</p><p>${e(src.text)}</p><div data-english-only hidden><h3>原文（中文）</h3><p lang="zh-CN" data-no-translate>${e(src.text)}</p></div></article>`).join('')}</div><p class="hint">${e(s.disclaimer)} · 记录编号 ${s.id}</p>`;
+  main.innerHTML = `${steps(3)}<div class="page-title"><div><div class="eyebrow">Keep the evidence</div><h1>把这次核查，完整留下。</h1><p data-no-translate>${e(s.question)}</p></div>${isSaved(s) ? badge('met','已保存至你的空间') : badge('neutral','尚未保存')}</div>${s.ai_answer ? renderAIAnswer(s.ai_answer) : ''}${context(s)}<div class="notice ${n ? '' : 'info'}"><strong>${n ? `核查尚未完成：${n} 项仍待补充或确认` : '已填写条件完成对照，仍需官方确认'}</strong><p>${e(s.conclusion)} 来源已打开 ${s.opened_sources.length} / ${s.sources.length} 份。</p></div><div class="summary-stats">${Object.keys(statusNames).map(st => `<div class="stat"><strong>${s.checks.filter(c => c.status === st).length}</strong><span>${statusNames[st]}</span></div>`).join('')}</div><section class="panel"><div class="card-caption"><h2>逐项核查记录</h2><small>${date(s.created_at)}</small></div>${checks(s)}</section>${conflict(s)}<section class="panel"><h2>下一步，向谁确认？</h2><p class="panel-description">${s.kind === 'graduation' ? '向所在学院教务老师核对课程完成情况、学分认定和最终毕业资格。' : '向国际交流处核对接收项目、单项语言要求、语言豁免证明、申请窗口与名额。'}</p>${n ? `<ul class="open-list">${unresolved(s).map(c => `<li>${e(c.label)}：${e(c.requirement)}</li>`).join('')}</ul>` : '<p class="hint">带上成绩单及本次核查摘要，确认示例规则是否与你的正式培养方案一致。</p>'}<div class="actions"><button class="primary" data-action="save">${isSaved(s) ? '再次保存核查' : '保存核查记录'} <span aria-hidden="true">↓</span></button><a class="secondary" href="/api/sessions/${s.id}/export" download="policy-review.txt">导出文本</a><button class="secondary" data-action="print">打印 / 保存 PDF</button><a class="text-button" href="#result/${s.id}">← 返回条件与证据</a></div><p class="hint">记录按当前浏览器身份保存。请保留本站 Cookie；清除 Cookie、使用无痕模式或更换设备后无法找回原记录。导出包含背景、证据和未决项。</p></section><div class="print-only"><h2>原文证据与来源</h2>${s.sources.map(src => `<article class="print-source"><h3>${e(src.title)}</h3><p>${e(src.filename)} · ${e(src.issuer)} · 版本 ${e(src.version)} · 生效 ${e(src.effective)}</p><p>适用范围：${e(src.scope)} · ${s.opened_sources.includes(src.id) ? '已打开' : '未打开'} · 示例来源，未经官方认证</p><p class="hint" data-english-only hidden>英文参考译文 · 以中文原文为准</p><p>${e(src.text)}</p><div data-english-only hidden><h3>原文（中文）</h3><p lang="zh-CN" data-no-translate>${e(src.text)}</p></div></article>`).join('')}</div><p class="hint">${e(s.disclaimer)} · 记录编号 ${s.id}</p>`;
 }
 
 function saved() {
@@ -150,7 +150,7 @@ function saved() {
 }
 
 function help() {
-  main.innerHTML = `<div class="page-title"><div><div class="eyebrow">A guide to your workspace</div><h1>核查有步骤，状态有含义。</h1><p>答案是起点，确认适用范围与原文依据才是关键。</p></div></div><div class="help-grid"><section class="panel"><h2>01 · 提问与确认背景</h2><p>每次选择毕业或交换一个场景。示例卡片只填入问题，不会立即提交。确认学位、专业与入学年份后，补充有关成绩和课程状态。</p><p>对缺失项明确确认后可继续不完整核查；它们不会被判为通过。非标准背景会显示适用性待确认。</p></section><section class="panel"><h2>02 · 理解四种条件状态</h2>${Object.entries({met:'已提供的信息达到本次示例门槛，不等于获得官方资格。',unmet:'已提供的信息未达到适用的示例门槛。',missing:'信息尚未提供，不能作通过或不通过判断。',unresolved:'适用范围、来源差异或其他条件尚需确认。'}).map(([st,text]) => `<p>${badge(st)} ${text}</p>`).join('')}</section><section class="panel"><h2>03 · 检查原文，而不只看答案</h2><p>每项条件下都有带标题的来源按钮。打开后核对文件名、发布单位、版本、生效日期与适用范围。“已打开”表示你看过该来源，不代表完成独立认证。</p><p>交换场景可并排比较原文。接收院校文档较旧也可能规定更严格门槛，不应只依据日期选规则。</p></section><section class="panel"><h2>04 · 保存、修改与导出</h2><p>摘要保存在服务端，可从当前浏览器的“已保存的核查”重开。修改背景会生成新记录；导出包含原文。清除 Cookie 后无法找回之前的记录，请及时导出备份。</p><p>使用 Tab 移动焦点、Enter 激活按钮、Escape 关闭来源面板；状态同时用文字和符号呈现。</p></section></div><div class="notice"><strong>这是教学演示，不是正式资格决定</strong><p>当前仅覆盖两类示例场景，没有接入官方政策库、实时通知或大语言模型。最终资格须向学校确认。记录按匿名浏览器身份隔离，不含注册登录、跨设备同步或账号找回。</p></div>`;
+  main.innerHTML = `<div class="page-title"><div><div class="eyebrow">A guide to your workspace</div><h1>核查有步骤，状态有含义。</h1><p>答案是起点，确认适用范围与原文依据才是关键。</p></div></div><div class="help-grid"><section class="panel"><h2>01 · 提问与确认背景</h2><p>示例入口使用毕业或交换政策的固定规则；文章入口可上传自己的材料。开启 AI 后，会理解问题、引用原文并提取背景，核对预填内容即可继续。</p><p>文章 AI 流程无需手选原文。确认背景后，AI 会再结合背景与引用，逐项填写条件、初步判断和理由。缺失信息不会自动视为满足。</p></section><section class="panel"><h2>02 · 理解四种条件状态</h2>${Object.entries({met:'已提供的信息达到本次示例门槛，不等于获得官方资格。',unmet:'已提供的信息未达到适用的示例门槛。',missing:'信息尚未提供，不能作通过或不通过判断。',unresolved:'适用范围、来源差异或其他条件尚需确认。'}).map(([st,text]) => `<p>${badge(st)} ${text}</p>`).join('')}</section><section class="panel"><h2>03 · 核对条件并确认判断</h2><p>文章 AI 卡片提供「确认此项判断」和「确认全部判断」，原文可展开查看。修改卡片取消该项确认，修改背景取消全部确认；未确认项也可生成摘要。</p><p>确认表示你认可当前判断，不等于满足条件或获得正式资格。适用范围另行记录；示例规则和手动文章核查保留各自的来源核对流程。</p></section><section class="panel"><h2>04 · 保存、修改与导出</h2><p>摘要保存在服务端，可从当前浏览器的“已保存的核查”重开。修改背景会生成新记录；导出包含原文。清除 Cookie 后无法找回之前的记录，请及时导出备份。</p><p>使用 Tab 移动焦点、Enter 激活按钮、Escape 关闭来源面板；状态同时用文字和符号呈现。</p></section></div><div class="notice"><strong>这是教学演示，不是正式资格决定</strong><p>支持两类示例规则和自有文章的 AI 辅助核查，未接入官方政策库或实时通知。AI 问答发送问题与原文，逐项核查还发送确认后的背景。记录按匿名浏览器身份隔离，没有账号找回。</p></div>`;
 }
 
 function sourceArticle(src, s) {
@@ -227,6 +227,8 @@ document.addEventListener('click', async event => {
       $('#question').focus();
       toast('已填入示例问题，可修改后开始核查');
     } else if (action === 'edit') {
+      state.sampleAnswer = state.session.ai_answer || null;
+      state.sourceMode = state.session.kind === 'document' ? 'document' : 'sample';
       state.profile = { ...state.session.profile };
       state.question = state.session.question;
       state.kind = state.session.kind;
@@ -283,6 +285,22 @@ document.addEventListener('submit', async event => {
     state.question = q;
     state.kind = graduation ? 'graduation' : 'exchange';
     state.editing = false;
+    state.sampleAnswer = null;
+    if ($('#use-ai-answer')?.checked) {
+      const button = $('#question-form [type=submit]');
+      const serial = state.route;
+      button.disabled = true;
+      button.textContent = 'AI 正在理解问题并阅读文稿…';
+      try {
+        const answer = await api('/api/ai/sample', {question:q,kind:state.kind,consent:true});
+        if (serial !== state.route) return;
+        state.sampleAnswer = answer;
+        state.profile = {...emptyProfile(), ...answer.extracted_profile};
+      } catch (err) {
+        if (serial === state.route) $('#question-error').textContent = err.message;
+        return;
+      } finally { button.disabled = false; button.textContent = '开始核查'; }
+    }
     location.hash = 'profile';
   } else if (event.target.id === 'profile-form') {
     event.preventDefault();
@@ -295,7 +313,7 @@ document.addEventListener('submit', async event => {
     button.textContent = '正在对照示例条件…';
     $('#profile-error').textContent = '';
     try {
-      const session = await api('/api/evaluate', { question: state.question, profile: p, acknowledge_missing: $('[name="acknowledge_missing"]',form).checked });
+      const session = await api('/api/evaluate', { question: state.question, profile: p, answer_id: state.sampleAnswer?.id, acknowledge_missing: $('[name="acknowledge_missing"]',form).checked });
       if (currentRoute !== state.route) return;
       state.session = session;
       location.hash = `result/${session.id}`;
@@ -340,6 +358,12 @@ init();
 
 function setupReviewSource() {
   const serial = state.route;
+  if (state.ai?.enabled) {
+    const answerOption = document.createElement('div');
+    answerOption.className = 'notice info';
+    answerOption.innerHTML = `<label class="check-label"><input id="use-ai-answer" type="checkbox"><span>使用 AI 提取背景并依据原文回答</span></label><p class="hint"><span>勾选表示同意将问题（含其中的个人背景）与文章或示例政策发送给 AI 服务；长文最多分析 24,000 字符。</span> <span data-no-translate>${e(state.ai.provider)}</span></p>`;
+    $('#question').insertAdjacentElement('afterend', answerOption);
+  }
   const selector = $('#review-source');
   selector.value = state.sourceMode || 'sample';
   const update = () => {
@@ -375,6 +399,7 @@ function setupReviewSource() {
 async function beginArticleReview(question) {
   const serial = state.route;
   const button = $('#question-form [type=submit]');
+  const useAI = $('#use-ai-answer')?.checked === true;
   const file = $('#review-file').files[0];
   let id = $('#review-document').value;
   button.disabled = true;
@@ -394,6 +419,14 @@ async function beginArticleReview(question) {
     }
     state.selectedDocument = id;
     const evidence = await api(`/api/documents/${encodeURIComponent(id)}/search`, {question});
+    if (useAI) {
+      button.textContent = 'AI 正在理解问题并阅读文稿…';
+      try {
+        evidence.ai_answer = await api(`/api/documents/${encodeURIComponent(id)}/ai-answer`, {question,consent:true});
+        // Prefer the answer's real cited passages over keyword-only matches.
+        evidence.matches = evidence.ai_answer.sources;
+      } catch (err) { throw err; }
+    }
     if (serial !== state.route) return;
     state.question = question;
     state.documentDraft = {docId:id, question};
@@ -404,8 +437,23 @@ async function beginArticleReview(question) {
 }
 
 function documentEvidence(result, docId) {
-  state.documentDraft = {docId, question: result.question};
-  main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>确认背景与核查依据</h1><p data-no-translate>${e(result.question)}</p></div><a class="text-button" href="#home">修改问题与核查依据</a></div><p>${result.matches.length ? '请选择与你的问题相关的原文，再填写个人背景。' : '未找到匹配原文，可浏览全文选择依据，或返回修改问题。'}</p><button type="button" class="secondary" id="browse-review-evidence">浏览全文选择依据</button>` + result.matches.map(p => `<article class="panel"><label class="check-label"><input type="checkbox" name="passages" value="${p.index}" form="document-background"><span>选为核查依据</span></label><h2 data-no-translate>${e(result.name)} · ${p.kind === 'page' ? 'Page' : 'Paragraph'} ${p.number}</h2><blockquote data-no-translate class="document-excerpt">${e(p.text)}</blockquote></article>`).join('') + (result.matches.length ? `<form id="document-background" class="panel"><h2>确认个人背景</h2><p>选择 1–10 段相关原文。片段可能包含多个条件，请结合全文核对例外与遗漏。</p><label class="field">与你的问题相关的个人背景<textarea name="background" maxlength="3000" required placeholder="例如：专业、年级、已完成学分、申请项目与成绩"></textarea></label><button type="submit" class="primary">确认背景并逐项核查</button><p role="alert"></p></form>` : '');
+  state.documentDraft = {docId, question: result.question, answerId: result.ai_answer?.id};
+  if (result.ai_answer) {
+    state.documentDraft.automaticEvidence = true;
+    main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>确认背景与核查依据</h1><p data-no-translate>${e(result.question)}</p></div><a class="text-button" href="#home">修改问题与核查依据</a></div><p class="notice info">AI 已根据问题查找引用原文，无需选择段落。可展开引用查看依据。</p>${renderExtractedBackground(result.ai_answer)}${renderAIAnswer(result.ai_answer)}`;
+    if (result.ai_answer.sources.length) {
+      main.innerHTML += `<form id="document-background" class="panel"><h2>确认个人背景</h2><label class="field">问题中提供的信息（可修改或补充）<textarea name="background" maxlength="3000" required>${e(result.ai_answer.user_facts?.length ? result.ai_answer.user_facts.join('\n') : result.question)}</textarea></label><p class="hint">继续后，AI 将使用你确认的背景和已找到的原文，逐项填写条件、初步判断与理由。你可以修改并确认。</p><button type="submit" class="primary">确认背景并让 AI 逐项核查</button><p role="alert"></p></form>`;
+    } else {
+      main.innerHTML += '<p class="notice">AI 未找到可引用的依据，请补充文稿或修改问题。不会将无依据的回答当作核查结果。</p><a class="primary" href="#home">返回修改问题或文章</a>';
+    }
+    return;
+  }
+  main.innerHTML = `${steps(1)}<div class="page-title"><div><h1>确认背景与核查依据</h1><p data-no-translate>${e(result.question)}</p></div><a class="text-button" href="#home">修改问题与核查依据</a></div><p>${result.matches.length ? '请选择相关原文，并核对从问题中带入的背景，无需重复输入。' : '未找到匹配原文，可浏览全文选择依据，或返回修改问题。'}</p><button type="button" class="secondary" id="browse-review-evidence">浏览全文选择依据</button>` + result.matches.map(p => `<article class="panel"><label class="check-label"><input type="checkbox" name="passages" value="${p.index}" form="document-background"><span>选为核查依据</span></label><h2 data-no-translate>${e(result.name)} · ${p.kind === 'page' ? 'Page' : 'Paragraph'} ${p.number}</h2><blockquote data-no-translate class="document-excerpt">${e(p.text)}</blockquote></article>`).join('') + (result.matches.length ? `<form id="document-background" class="panel"><h2>确认个人背景</h2><p>选择 1–10 段相关原文。片段可能包含多个条件，请结合全文核对例外与遗漏。</p><label class="field">问题中提供的信息（可修改或补充）<textarea name="background" maxlength="3000" required placeholder="可补充尚未提供的信息">${e(result.ai_answer?.user_facts?.length ? result.ai_answer.user_facts.join("\n") : result.question)}</textarea></label><button type="submit" class="primary">确认背景并逐项核查</button><p role="alert"></p></form>` : '');
+  if (result.ai_answer) {
+    main.querySelector('.page-title').insertAdjacentHTML('afterend', renderExtractedBackground(result.ai_answer) + renderAIAnswer(result.ai_answer));
+    main.querySelectorAll('[name=passages]').forEach((el,i)=>el.checked=i<10);
+  }
+  if (result.ai_error) main.querySelector('.page-title').insertAdjacentHTML('afterend', `<p class="notice" role="status">${e(result.ai_error)} <span>仍可浏览原文并继续手动核查。</span></p>`);
   setupAIDraft(result, docId);
   const serial = state.route;
   $('#browse-review-evidence').onclick = async () => {
@@ -414,11 +462,24 @@ function documentEvidence(result, docId) {
     try {
       const doc = await api(`/api/documents/${encodeURIComponent(docId)}`);
       if (serial !== state.route) return;
-      documentEvidence({name:doc.name,question:result.question,matches:doc.passages.map((p,index)=>({...p,index}))}, docId);
+      documentEvidence({...result,name:doc.name,question:result.question,matches:doc.passages.map((p,index)=>({...p,index}))}, docId);
       if ($('#document-background textarea')) $('#document-background textarea').value = background;
       main.querySelectorAll('[name=passages]').forEach(el=>el.checked=checked.includes(el.value));
     } catch (err) { if (serial === state.route) toast(err.message); }
   };
+}
+
+function emptyProfile() {
+  return {degree:'',programme:'',intake:null,credits:null,required_course:'unknown',project:'unknown',gpa:null,overall:null,listening:null,reading:null,speaking:null,writing:null,language_exempt:false};
+}
+
+function renderExtractedBackground(answer) {
+  const quotes = [...new Set([...(answer.user_facts || []), ...Object.values(answer.profile_evidence || {})])];
+  return `<section class="panel"><h2>AI 从问题中提取的背景</h2>${answer.background_needs_review ? '<p class="notice">部分背景未能可靠对应原问题，未自动填入；请核对或补充。原文回答仍可继续查看。</p>' : ''}${quotes.length ? `<p>以下信息来自你的问题，已预填；请核对后继续。</p><ul>${quotes.map(q=>`<li data-no-translate>${e(q)}${answer.user_fact_evidence?.[q] && answer.user_fact_evidence[q] !== q ? `<blockquote>${e(answer.user_fact_evidence[q])}</blockquote>` : ''}</li>`).join('')}</ul>` : '<p>问题中没有明确的个人背景。已保留原问题；未提供的信息不会被视为满足条件。</p>'}</section>`;
+}
+
+function renderAIAnswer(answer) {
+  return `<section class="panel ai-answer"><div class="small-label">AI · DOCUMENT Q&amp;A</div><h2>根据文稿回答你的问题</h2><p class="hint">AI 回答需核对原文，不代表正式资格判定。</p><h3>问题理解</h3><p data-no-translate>${e(answer.interpretation)}</p>${answer.partial_document ? '<p class="notice">本次仅分析部分文稿，未引用的内容仍可能包含相关条件或例外。</p>' : '<p class="hint">本次已将全部提取文字提供给 AI；仍可能存在遗漏或理解错误。</p>'}${answer.status === 'insufficient' ? '<p class="notice">现有材料不足以完整回答，以下列出可确认内容与待补充信息。</p>' : ''}${answer.claims.map(c=>`<article class="ai-answer-point"><p data-no-translate>${e(c.text)}</p>${c.source_indices.map(i=>{const source=answer.sources.find(p=>p.index===i);return `<details><summary><span>查看引用原文</span> · <span data-no-translate>${source.kind === 'page' ? 'Page' : 'Paragraph'} ${source.number}</span></summary><blockquote data-no-translate>${e(source.text)}</blockquote></details>`;}).join('')}</article>`).join('')}${answer.missing_information.length ? `<h3>仍需补充或确认</h3><ul>${answer.missing_information.map(t=>`<li data-no-translate>${e(t)}</li>`).join('')}</ul>` : ''}<p class="hint">请核对提取的背景与引用原文，再继续逐项核查；回答随核查记录保存。</p></section>`;
 }
 
 function setupAIDraft(result, docId) {
@@ -456,13 +517,16 @@ function setupAIDraft(result, docId) {
 }
 
 function documentReview(s, summary) {
+  if (s.ai_assessed) return aiDocumentReview(s, summary);
   main.innerHTML = `${steps(summary ? 3 : 2)}<div class="page-title"><div><h1>${summary ? '把这次核查，完整留下。' : '条件，一条一条核对。'}</h1><p data-no-translate>${e(s.question)}</p></div>${isSaved(s) ? badge('met','已保存') : ''}</div><div class="notice"><p>依据用户上传文章进行人工辅助核查，不是自动资格判定；来源权威性、适用范围和遗漏条件仍需核实。</p><strong>${e(s.conclusion)}</strong></div>`;
-  if (s.ai_assisted) main.innerHTML += '<p class="notice info">条件清单由 AI 辅助整理并经用户编辑确认；仍需核对原文，不代表正式资格判定。</p>';
+  if (s.ai_answer) main.innerHTML += renderAIAnswer(s.ai_answer);
+  if (s.ai_assessed) main.innerHTML += '<p class="notice info">AI 已沿用原文条件，结合你确认的背景填写初步判断与理由。请核对并修改；初步判断不等于已确认结论。</p>';
+  else if (s.ai_assisted) main.innerHTML += '<p class="notice info">条件清单由 AI 辅助整理并经用户编辑确认；仍需核对原文，不代表正式资格判定。</p>';
   if (summary) {
-    main.innerHTML += `<section class="panel"><h2>个人背景</h2><p data-no-translate>${e(s.profile.background)}</p><p>${s.scope_confirmed ? '已由你确认适用范围' : '适用范围仍待确认'}</p></section><div class="summary-stats">${Object.keys(statusNames).map(st => `<div class="stat"><strong>${s.checks.filter(c=>c.status===st).length}</strong><span>${statusNames[st]}</span></div>`).join('')}</div>${s.checks.map(c => `<article class="panel"><h2 data-no-translate>${e(c.label)}</h2>${badge(c.status)}<h3>个人情况</h3><p data-no-translate>${e(c.value)}</p><h3>判断依据／后续待办</h3><p data-no-translate>${e(c.reason)}</p>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>sourceButton(src,s)).join('')}<blockquote data-no-translate class="document-excerpt">${e(c.requirement)}</blockquote></article>`).join('')}<section class="panel"><div class="actions"><button class="primary" data-action="save">保存核查记录</button><a class="secondary" href="/api/sessions/${s.id}/export?lang=${I18n.language === 'en' ? 'en' : 'zh-CN'}" download>导出文本</a><button class="secondary" data-action="print">打印 / 保存 PDF</button><a class="text-button" href="#result/${s.id}">返回修改，生成新记录</a></div><p>保存后可从“已保存的核查”重开。删除上传文章不会删除已保存核查中的原文快照。</p></section>`;
+    main.innerHTML += `<section class="panel"><h2>个人背景</h2><p data-no-translate>${e(s.profile.background)}</p><p>${s.scope_confirmed ? '已由你确认适用范围' : '适用范围仍待确认'}</p></section><div class="summary-stats">${Object.keys(statusNames).map(st => `<div class="stat"><strong>${s.checks.filter(c=>c.status===st).length}</strong><span>${statusNames[st]}</span></div>`).join('')}</div>${s.checks.map(c => `<article class="panel"><h2 data-no-translate>${e(c.label)}</h2>${badge(c.status)}${c.pending_status ? `<p class="notice"><span>初步判断（未经人工确认）：</span><span>${e(statusNames[c.pending_status])}</span></p>` : ''}<h3>个人情况</h3><p data-no-translate>${e(c.value)}</p><h3>判断依据／后续待办</h3><p data-no-translate>${e(c.reason)}</p>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>sourceButton(src,s)).join('')}<blockquote data-no-translate class="document-excerpt">${e(c.requirement)}</blockquote></article>`).join('')}<section class="panel"><div class="actions"><button class="primary" data-action="save">保存核查记录</button><a class="secondary" href="/api/sessions/${s.id}/export?lang=${I18n.language === 'en' ? 'en' : 'zh-CN'}" download>导出文本</a><button class="secondary" data-action="print">打印 / 保存 PDF</button><a class="text-button" href="#result/${s.id}">返回修改，生成新记录</a></div><p>保存后可从“已保存的核查”重开。删除上传文章不会删除已保存核查中的原文快照。</p></section>`;
     return;
   }
-  main.innerHTML += `<form id="document-check-form"><section class="panel"><label class="field">个人背景<textarea name="background" maxlength="3000" required>${e(s.profile.background)}</textarea></label><label class="check-label"><input name="scope" type="checkbox" ${s.scope_confirmed ? 'checked' : ''}><span>我已核对发布单位、版本、生效日期及适用范围，并确认这些条件适用于本次核查。</span></label><p>逐条打开原文，填写个人情况及判断依据；无法判断时保留待确认。缺失信息不会视为满足。</p></section>${s.checks.map((c,i) => `<fieldset class="panel" data-check="${e(c.id)}"><legend data-no-translate>${e(c.label)}</legend>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>sourceButton(src,s)).join('')}<p class="hint">打开原文核对后，再标记满足或不满足。</p><label class="field">个人情况<textarea name="value-${i}" maxlength="1000">${e(c.value)}</textarea></label><label class="field">核查状态<select name="status-${i}">${Object.keys(statusNames).map(st=>`<option value="${st}" ${st===c.status?'selected':''}>${e(statusNames[st])}</option>`).join('')}</select></label><label class="field">判断依据／后续待办<textarea name="reason-${i}" maxlength="1000">${e(c.reason)}</textarea></label></fieldset>`).join('')}<p role="alert"></p><button type="submit" class="primary">生成核查摘要</button></form>`;
+  main.innerHTML += `<form id="document-check-form"><section class="panel"><label class="field">个人背景<textarea name="background" maxlength="3000" required>${e(s.profile.background)}</textarea></label><label class="check-label"><input name="scope" type="checkbox" ${s.scope_confirmed ? 'checked' : ''}><span>我已核对发布单位、版本、生效日期及适用范围，并确认这些条件适用于本次核查。</span></label><p>${s.ai_assessed ? '可直接生成摘要；未人工核实的判断会保留为初步判断，原文可按需查看。' : '逐条打开原文，填写个人情况及判断依据；无法判断时保留待确认。缺失信息不会视为满足。'}</p></section>${s.checks.map((c,i) => `<fieldset class="panel" data-check="${e(c.id)}"><legend data-no-translate>${e(c.label)}</legend>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>sourceButton(src,s)).join('')}${c.ai_suggested_status ? `<p class="hint">AI 初步判断：${e(statusNames[c.ai_suggested_status])}</p>` : ''}<p class="hint">${s.ai_assessed ? '无需逐条打开原文即可生成摘要；未核实的判断不会标记为已确认。' : '打开原文核对后，再标记满足或不满足。'}</p><label class="field">个人情况<textarea name="value-${i}" maxlength="1000">${e(c.value)}</textarea></label><label class="field">核查状态<select name="status-${i}">${Object.keys(statusNames).map(st=>`<option value="${st}" ${st===(s.ai_assessed && !s.ai_reviewed ? (c.pending_status || c.ai_suggested_status) : c.status)?'selected':''}>${e(statusNames[st])}</option>`).join('')}</select></label><label class="field">判断依据／后续待办<textarea name="reason-${i}" maxlength="1000">${e(c.reason)}</textarea></label></fieldset>`).join('')}<p role="alert"></p><button type="submit" class="primary">生成核查摘要</button></form>`;
 }
 
 document.addEventListener('submit', async event => {
@@ -478,6 +542,9 @@ document.addEventListener('submit', async event => {
     if (form.id === 'document-background') {
       const draft = state.documentDraft;
       const payload = {question: draft.question, background: data.get('background'), passages: data.getAll('passages').map(Number)};
+      if (draft.answerId) payload.answer_id = draft.answerId;
+      if (draft.automaticEvidence) { payload.automatic_evidence = true; payload.ai_assess = true; payload.consent = true; delete payload.passages;
+        button.textContent = 'AI 正在逐项核对条件与背景…'; }
       if (draft.ai) {
         if (!$('#ai-confirm')?.checked) throw new Error('请先确认 AI 整理的条件，或改用手动核查');
         payload.conditions = [...main.querySelectorAll('[name=ai-keep]:checked')].map(el => ({...draft.ai.conditions[Number(el.value)],label:main.querySelector(`[data-ai-label="${el.value}"]`).value}));
@@ -488,11 +555,46 @@ document.addEventListener('submit', async event => {
       record = await api(`/api/documents/${encodeURIComponent(draft.docId)}/review`, payload);
     } else {
       const s = state.session;
-      record = await api(`/api/sessions/${s.id}/verify-document`, {background: data.get('background'), scope_confirmed: data.has('scope'), checks: s.checks.map((c,i)=>({id:c.id,value:data.get(`value-${i}`),status:data.get(`status-${i}`),reason:data.get(`reason-${i}`)}))});
+      record = await api(`/api/sessions/${s.id}/verify-document`, {background: data.get('background'), scope_confirmed: data.has('scope'), checks: s.checks.map((c,i)=>({id:c.id,value:data.get(`value-${i}`),status:data.get(`status-${i}`),reason:data.get(`reason-${i}`),confirmed:form.querySelector(`[data-check="${c.id}"]`)?.dataset.confirmed === 'true'}))});
     }
     if (serial !== state.route) return;
     state.session = record;
     location.hash = `${form.id === 'document-background' ? 'result' : 'review'}/${record.id}`;
   } catch (err) { if (serial === state.route) form.querySelector('[role=alert]').textContent = err.message; }
-  finally { button.disabled = false; }
+  finally { button.disabled = false; if (form.id === 'document-background' && state.documentDraft?.automaticEvidence) button.textContent = '确认背景并让 AI 逐项核查'; }
 });
+
+function aiDocumentReview(s, summary) {
+  const confirmed = s.checks.filter(c=>c.user_confirmed).length;
+  const choice = c => c.user_confirmed ? c.status : (c.pending_status || c.ai_suggested_status || c.status);
+  const evidence = c => `<details class="review-evidence"><summary>查看原文依据 <span>↗</span></summary>${s.sources.filter(src=>c.sources.includes(src.id)).map(src=>`<div><h4 data-no-translate>${e(src.title)}</h4><blockquote data-no-translate>${e(src.text)}</blockquote></div>`).join('')}</details>`;
+  main.innerHTML = `${steps(summary ? 3 : 2)}<div class="review-heading page-title"><div><div class="eyebrow">${summary ? 'YOUR REVIEW / 04' : 'AI REVIEW / 03'}</div><h1>${summary ? '判断与依据，整理好了。' : 'AI 已核对，等你确认。'}</h1><p>${summary ? '保留每项判断、你的确认，以及仍需跟进的内容。' : '查看 AI 给出的条件与理由，修改后点击「确认此项判断」。'}</p></div>${isSaved(s) ? badge('met','已保存') : ''}<a class="text-button" href="#home">开始新核查 ↗</a></div><section class="review-overview"><div><span class="small-label">YOUR QUESTION</span><p data-no-translate>${e(s.question)}</p></div><div class="review-progress"><strong id="review-confirm-count">${confirmed} / ${s.checks.length}</strong><span>已确认判断</span><progress id="review-confirm-progress" value="${confirmed}" max="${s.checks.length}"></progress></div></section>`;
+  if (summary) {
+    main.innerHTML += `<div class="review-summary-banner"><span class="review-seal" aria-hidden="true">${confirmed === s.checks.length ? '✓' : '◷'}</span><div><h2>${confirmed === s.checks.length ? '你已确认全部判断' : '部分判断仍等待你的确认'}</h2><p>${e(s.conclusion)}</p><small>${s.scope_confirmed ? '已由你确认适用范围' : '适用范围仍待确认'}</small></div></div><div class="review-cards">${s.checks.map((c,i)=>`<article class="review-card ${c.user_confirmed ? 'is-confirmed' : ''}"><div class="review-card-top"><span class="review-number">${String(i+1).padStart(2,'0')}</span><h2 data-no-translate>${e(c.label)}</h2>${badge(c.user_confirmed ? c.status : 'unresolved', c.user_confirmed ? '你已确认' : '待你确认')}</div><div class="review-verdict"><span>${c.user_confirmed ? '已确认判断' : '初步判断'}</span>${badge(choice(c))}</div><div class="review-reading"><div><h3>个人情况</h3><p data-no-translate>${e(c.value || '—')}</p></div><div><h3>判断依据／后续待办</h3><p data-no-translate>${e(c.reason || '—')}</p></div></div>${evidence(c)}</article>`).join('')}</div><section class="review-footer"><div><strong>${isSaved(s) ? '已保存至你的空间' : '保存这份核查，方便下次继续。'}</strong><p>你的确认不代表正式资格认定。</p></div><div class="actions"><a class="secondary" href="#result/${s.id}">返回确认或修改</a><button class="primary" data-action="save">保存核查记录</button><a class="text-button" href="/api/sessions/${s.id}/export?lang=${I18n.language === 'en' ? 'en' : 'zh-CN'}" download>导出文本</a><button class="text-button" data-action="print">打印 / 保存 PDF</button></div></section>`;
+  } else {
+    main.innerHTML += `<form id="document-check-form"><details class="review-context"><summary>查看或修改个人背景</summary><label class="field">个人背景<textarea name="background" maxlength="3000" required>${e(s.profile.background)}</textarea></label><label class="check-label"><input name="scope" type="checkbox" ${s.scope_confirmed ? 'checked' : ''}><span>我已核对并确认这些条件的适用范围（可选）。</span></label></details><div class="review-cards">${s.checks.map((c,i)=>`<fieldset class="review-card ${c.user_confirmed ? 'is-confirmed' : ''}" data-check="${e(c.id)}" data-confirmed="${!!c.user_confirmed}"><legend class="visually-hidden" data-no-translate>${e(c.label)}</legend><div class="review-card-top"><span class="review-number">${String(i+1).padStart(2,'0')}</span><h2 data-no-translate>${e(c.label)}</h2><span class="confirmation-label">${c.user_confirmed ? '你已确认' : '待你确认'}</span></div><div class="review-verdict"><span>AI 初步判断</span>${badge(c.ai_suggested_status)}</div><div class="review-edit-grid"><label class="field">个人情况<textarea name="value-${i}" maxlength="1000">${e(c.value)}</textarea></label><label class="field">判断依据／后续待办<textarea name="reason-${i}" maxlength="1000">${e(c.reason)}</textarea></label></div>${evidence(c)}<div class="review-card-actions"><label class="review-status">我的判断<select name="status-${i}">${Object.keys(statusNames).map(st=>`<option value="${st}" ${st===choice(c)?'selected':''}>${e(statusNames[st])}</option>`).join('')}</select></label><button type="button" class="${c.user_confirmed ? 'secondary' : 'primary'}" data-confirm-check aria-pressed="${!!c.user_confirmed}">${c.user_confirmed ? '已确认 · 点击撤销' : '确认此项判断'}</button></div></fieldset>`).join('')}</div><div class="review-footer"><div><strong>确认你的判断，再留下记录。</strong><p>未确认项也可进入摘要，并保留待确认标记。</p></div><div class="actions"><button type="button" class="secondary" id="confirm-all-checks">确认全部判断</button><button type="submit" class="primary">生成核查摘要 →</button></div><p class="error" role="alert"></p></div></form>`;
+    const form = $('#document-check-form');
+    const setConfirmed = (card, value) => {
+      card.dataset.confirmed = String(value);
+      card.classList.toggle('is-confirmed', value);
+      const button = card.querySelector('[data-confirm-check]');
+      button.textContent = value ? '已确认 · 点击撤销' : '确认此项判断';
+      button.className = value ? 'secondary' : 'primary';
+      button.setAttribute('aria-pressed',String(value));
+      card.querySelector('.confirmation-label').textContent = value ? '你已确认' : '待你确认';
+      const count = form.querySelectorAll('[data-confirmed=true]').length;
+      $('#review-confirm-count').textContent = `${count} / ${s.checks.length}`;
+      $('#review-confirm-progress').value = count;
+    };
+    form.querySelectorAll('[data-confirm-check]').forEach(button=>button.onclick=()=>{const card=button.closest('[data-check]');setConfirmed(card,card.dataset.confirmed!=='true');});
+    $('#confirm-all-checks').onclick=()=>form.querySelectorAll('[data-check]').forEach(card=>setConfirmed(card,true));
+    form.addEventListener('input',event=>{
+      if (event.target.name==='background') form.querySelectorAll('[data-check]').forEach(card=>setConfirmed(card,false));
+      else { const card=event.target.closest('[data-check]'); if(card) setConfirmed(card,false); }
+    });
+  }
+  const appendix = document.createElement('details');
+  appendix.className='review-context review-appendix';
+  appendix.innerHTML=`<summary>查看最初的 AI 回答与背景</summary><p data-no-translate>${e(s.profile.background)}</p>${s.ai_answer ? renderAIAnswer(s.ai_answer) : ''}`;
+  main.append(appendix);
+}

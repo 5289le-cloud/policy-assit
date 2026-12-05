@@ -149,6 +149,8 @@ def delete(owner, doc_id):
         cursor = db.execute('DELETE FROM documents WHERE owner=? AND id=?', (owner, doc_id))
         if not cursor.rowcount:
             raise LookupError('未找到文章')
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='ai_answers'").fetchone():
+            db.execute('DELETE FROM ai_answers WHERE document_id=? AND owner=?', (doc_id, owner))
 
 
 def search(document, question):

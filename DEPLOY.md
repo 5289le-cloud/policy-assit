@@ -1,88 +1,75 @@
 # 部署与发布
 
-本项目是带 SQLite 存储的 Python Web 应用，需要后端运行环境，不能只上传静态页面到 GitHub Pages。发布代码到 GitHub 与更新线上网站是两个独立操作。
+本项目需要 Python 后端和 SQLite，不能只把 `static/` 发布到 GitHub Pages。源码更新、发布包生成、线上部署是三个独立步骤。
 
-## 选择运行方式
+## 运行方式
 
-| 方式 | 入口 | 数据位置 | 适用情况 |
-| --- | --- | --- | --- |
-| 本地 | `server.py` / Waitress | 默认 `data/policy.db` | 开发、演示、离线核查 |
-| PythonAnywhere | `pythonanywhere_wsgi.py` / 平台 WSGI | 项目 `data/` | 当前项目的网页部署流程 |
-| Render（可选） | `render.yaml` / Waitress | 配置为 `/tmp/policy-assist/policy.db` | 可丢弃数据的在线演示 |
+| 方式 | 启动入口 | 默认数据路径 |
+| --- | --- | --- |
+| 本地 | `server.py` / Waitress | `data/policy.db` |
+| PythonAnywhere | `pythonanywhere_wsgi.py` | 项目 `data/policy.db` |
+| Render 可选配置 | `render.yaml` / Waitress | `/tmp/policy-assist/policy.db`，仅适合可丢弃的演示数据 |
 
-PythonAnywhere 的完整步骤见 [专门说明](DEPLOY_PYTHONANYWHERE.md)。平台是否提供免费额度、是否要求支付方式，以账号控制台为准；本仓库的配置不代表已开通服务。更换付费方案、磁盘或数据库前应先确认具体费用。
+PythonAnywhere 操作见 [专门说明](DEPLOY_PYTHONANYWHERE.md)。现有 `render.yaml` 声明 `plan: free`、无磁盘或付费数据库、关闭自动部署；这只是仓库配置，不保证账号当前可创建或无需支付方式。以平台控制台为准，创建付费资源前先确认具体价格。本次源码更新不创建任何托管资源。
 
 ## 发布前检查
 
-在项目根目录安装依赖、执行测试：
+在已安装依赖的虚拟环境中运行：
 
 ```bash
-python3.13 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m unittest discover -s tests -q
-```
-
-有 Chrome 时执行 `.venv/bin/python tests/browser_smoke.py`，再生成发布包：
-
-```bash
+.venv/bin/python tests/browser_smoke.py
+.venv/bin/python tests/browser_ai_smoke.py
 .venv/bin/python scripts/package_release.py
 ```
 
-上传 `dist/policy-assist-deploy.zip`。包内文件在项目根目录展开，不会再嵌套一层目录。打包采用源码白名单，包含 `documents.py`、`document_reviews.py`、`static/`、说明、测试与示例文档。
+浏览器测试需要 Chrome 和本机监听权限；AI 测试使用模拟模型，不消耗 API。后端当前为 54 项测试。完整的首次安装步骤见 [README](README.md#本地运行)。
 
-不要上传 `data/`、`.env`、`.venv/`、数据库、`*.secret` 或浏览器测试产物。更新旧网站前导出重要记录，保留原数据库和签名密钥。需要数据库备份时使用 SQLite backup API；不要在写入期间仅复制 `.db` 而忽略 WAL。
+发布包为 `dist/policy-assist-deploy.zip`，文件直接展开在目标项目目录，没有额外嵌套层。白名单覆盖源代码、依赖、配置模板、文档、测试与示例，包含 `ai_service.py` 和 `local_config.py`。
 
-## 环境配置
+不要上传 `.env`、`.venv/`、`data/`、数据库、`*.secret` 或 `artifacts/`。更新前导出重要记录，保留数据库和固定签名密钥。需要在线备份数据库时使用 SQLite backup API，不仅复制正在写入的 `.db` 文件。
 
-应用读取进程环境变量，**不会自动加载 `.env` 文件**；`.env.example` 仅用于参考。路径建议填写绝对路径。
+## 环境变量
 
-| 变量 | 用途与默认值 |
+| 变量 | 用途 |
 | --- | --- |
-| `APP_ENV` | `production` 启用生产 Cookie 和域名检查；本地默认开发模式 |
-| `HOST` | Waitress 监听地址；本地默认 `127.0.0.1`，设置 `PORT` 后默认 `0.0.0.0` |
-| `PORT` | Waitress 端口，默认 `8765`；也可传 `--port` |
-| `POLICY_ASSIST_DB` | SQLite 文件路径；默认项目 `data/policy.db` |
-| `SECRET_KEY` | 至少 32 字符的固定随机密钥；通用生产部署必须配置 |
-| `ALLOWED_HOSTS` | 允许访问的域名，逗号分隔，不带协议或路径 |
-| `POLICY_ASSIST_PYTHON` | 文档解析子进程的 Python 可执行文件；默认优先使用项目 `.venv/bin/python` |
-| `RENDER_EXTERNAL_HOSTNAME` | Render 提供的域名，自动加入可信域名 |
+| `APP_ENV` | `production` 启用生产 Cookie 与域名检查 |
+| `HOST` / `PORT` | Waitress 地址与端口；本地可用 `--port` 覆盖 |
+| `POLICY_ASSIST_DB` | 建议使用持久目录的绝对路径 |
+| `SECRET_KEY` | 通用生产部署要求至少 32 字符的固定随机密钥 |
+| `ALLOWED_HOSTS` | 可信域名，逗号分隔，不含协议或路径 |
+| `POLICY_ASSIST_PYTHON` | 文档解析子进程解释器；默认优先使用项目 `.venv/bin/python` |
+| `RENDER_EXTERNAL_HOSTNAME` | Render 域名自动加入可信域名 |
+| `AI_*` | 模型、私有密钥及每日调用限额，见 [AI 配置](docs/AI_SETUP.md) |
 
-PythonAnywhere 入口会设置生产模式和默认域名，并在未提供 `SECRET_KEY` 时自动创建、复用数据库目录内的密钥。其他生产环境由 `server.create_app()` 要求提供固定密钥及可信域名。生产模式应通过 HTTPS 访问，否则 Secure Cookie 无法正常工作。
+本地 CLI 读取 `.env`，已有环境变量优先；生产和 WSGI 不自动读取。PythonAnywhere 入口会设置生产模式、默认域名，并自动创建或复用 `data/session.secret`。生产通过 HTTPS 访问，否则 Secure Cookie 不会正常工作。
 
-## 可选 AI
+## 更新线上
 
-AI 默认关闭；启用需要服务商接口地址、模型 ID、服务端密钥和调用配额。配置步骤见 [AI 接入配置](docs/AI_SETUP.md)。PythonAnywhere 的 Bash 环境不会自动传入 WSGI，需按文档在 Web App 入口配置。未配置或外网访问失败时仍可手动核查。
-
-## Render 可选部署
-
-仓库根目录的 `render.yaml` 配置一个 Python Web Service：
-
-- `plan: free`、单实例，无持久磁盘或付费数据库。
-- 构建：`pip install -r requirements.txt`。
-- 启动：`python server.py`。
-- 健康检查：`/api/health`。
-- 自动生成 `SECRET_KEY`，使用平台端口和域名。
-- 自动部署关闭，GitHub 更新后需手动触发部署。
-
-在 Render 连接仓库，选择 New → Blueprint，检查方案与费用后再创建。免费实例的本地文件在休眠、重启或重新部署后丢失，因此此配置下的文章和核查记录不能长期保存。用量和计费规则见 [Render 免费服务说明](https://render.com/docs/free)。如果账号要求绑定支付方式而你不希望绑定，可使用已配置的 PythonAnywhere 路径，不必创建 Render 资源。
+- **PythonAnywhere**：上传新 ZIP → 在项目目录解压 → 安装依赖 → 运行后端测试 → Web 页 Reload → 强制刷新浏览器。保留原数据、密钥及 WSGI 私有配置。
+- **Render**：如果已有服务，检查当前设置并手动部署对应提交；仓库配置关闭自动部署。当前 SQLite 位于临时文件系统，不作为持久备份。
+- **GitHub**：推送代码仅更新仓库，不代表 PythonAnywhere 已经 Reload，也不会自动设置线上 AI 密钥。
 
 ## 上线验收
 
-1. `/api/health` 返回 `{"status":"ok"}`。这只表示应用可访问数据库，不代表完整功能已验证。
-2. 完成一条示例政策核查，查看原文、保存、刷新、重新打开并导出。
-3. 上传 `examples/` 中的 TXT 示例，选择原文、填写背景和判断，保存文章核查。
-4. 检查中英文切换、手机布局以及打印 / 保存 PDF。
-5. 在无痕窗口访问，确认不能看到普通窗口的文章或记录；复制记录 URL 不应获得访问权限。
-6. 更新 PythonAnywhere 后点击 Web → Reload，再强制刷新页面。GitHub 提交本身不会完成这一步。
+1. `/api/health` 返回 `{"status":"ok"}`，只表示应用和数据库可用。
+2. 完成毕业或交换示例，查看规则结果、保存、刷新重开并导出。
+3. 启用 AI 时，上传虚构 TXT 示例，确认自动找原文与背景预填正常。
+4. 进入条件卡片：确认单项、修改后自动撤销、确认全部、保留一项未确认并生成摘要。
+5. 检查摘要与导出区分初步建议、用户确认和条件状态。保存后刷新重开。
+6. 切换中文 / English，在手机宽度检查布局；测试打印。
+7. 用另一个浏览器确认不能读取原访客记录。分享私有记录 URL 不应授权访问。
+
+第 3–4 步如使用真实模型会产生调用费用。可先运行模拟模型浏览器测试，再由运营者按预算做线上验收。当地网络可用不代表托管平台可以访问服务商。
 
 ## 维护
 
-保持单实例 SQLite，不做横向扩容。原始上传文件不会持久保存，但提取文字和核查快照会写入数据库。清除 Cookie、丢失密钥或数据库会影响已有记录访问。
+保持单实例 SQLite；更新不会主动删除数据库。删除文章不删除历史核查中的来源快照。丢失 Cookie、数据库或签名密钥会影响原记录访问。
 
-旧单用户版本记录升级后保留为 `legacy-local`，不自动分配给新访客。需要导出时，先停止旧版本服务，再执行：
+旧单用户记录保留为 `legacy-local`，需导出时使用：
 
 ```bash
 .venv/bin/python scripts/export_legacy.py
 ```
 
-默认导出到 `data/legacy-export/`，该目录包含个人记录，不进入源码包或 GitHub。
+输出默认在 `data/legacy-export/`，含用户记录，不应提交到仓库。

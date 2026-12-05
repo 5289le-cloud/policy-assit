@@ -172,7 +172,20 @@ def summary(s, language='zh-CN'):
     lines += ['', '来源（已打开不等于已由官方核实）：']
     for src in s['sources']:
         lines += [f"{src['id']} | {src['title']} | {src['filename']} | {src['issuer']} | 版本 {src['version']} | 生效 {src['effective']} | {src['scope']} | {'已打开' if src['id'] in s['opened_sources'] else '未打开'} | 示例来源，未经官方认证",src['text'],'']
-    return '\n'.join(lines)
+    return '\n'.join(lines + ai_summary(s))
+
+
+def ai_summary(s):
+    answer = s.get('ai_answer')
+    if not answer:
+        return []
+    lines = ['', 'AI · 辅助回答 / Assisted answer (verify original sources)', answer['interpretation']]
+    lines += ['User background / 问题中的背景：' + q for q in answer.get('user_facts', [])]
+    for claim in answer['claims']:
+        lines.append(claim['text'] + ' [' + ', '.join(str(i + 1) for i in claim['source_indices']) + ']')
+    lines += answer['missing_information']
+    lines += [f"[{p['index'] + 1}] {p['text']}" for p in answer['sources']]
+    return lines
 
 
 def english_summary(s):
@@ -197,7 +210,7 @@ def english_summary(s):
         lines += [f"{src['id']} | {translate(src['title'])} | {src['filename']} | {translate(src['issuer'])} | Version {src['version']} | Effective {src['effective']} | {translate(src['scope'])} | {'Opened' if src['id'] in s['opened_sources'] else 'Not opened'} | Sample source, not officially verified",
                   'English reference translation (refer to the Chinese original):', translate(src['text']),
                   'Original passage (Chinese):', src['text'], '']
-    return '\n'.join(lines)
+    return '\n'.join(lines + ai_summary(s))
 
 
 if __name__ == '__main__':

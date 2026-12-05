@@ -119,7 +119,7 @@ def run():
     with tempfile.TemporaryDirectory(prefix='policy-assist-browser-') as temp:
         http_port, debug_port = free_port(), free_port()
         base = f'http://127.0.0.1:{http_port}'
-        env = {**os.environ, 'POLICY_ASSIST_DB': str(Path(temp) / 'test.db')}
+        env = {**os.environ, 'POLICY_ASSIST_LOAD_ENV':'0', 'POLICY_ASSIST_DB': str(Path(temp) / 'test.db')}
         app_log = open(Path(temp) / 'server.log', 'w')
         chrome_log = open(Path(temp) / 'chrome.log', 'w')
 
@@ -320,7 +320,7 @@ def run():
             cdp.wait('!!document.querySelector("#question")')
             audit_english('home')
             cdp.click('[data-kind="graduation"]')
-            assert cdp.js('document.querySelector("#question").value').startswith('How many credits')
+            assert cdp.js('document.querySelector("#question").value').startswith('I am a 2024 MSc Computer Science student')
             cdp.fill('#question', '毕业学分要求：开始核查')
             cdp.click('header [data-language="zh-CN"]')
             assert cdp.js('document.querySelector("#question").value') == '毕业学分要求：开始核查'
